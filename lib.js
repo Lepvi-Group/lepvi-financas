@@ -641,7 +641,7 @@
       const pal = t.split(' ').filter((w) => w.length > 3 && !/^(como|onde|posso|quero|fazer|para|isso|essa|esse|minha|meu|tenho|pode|ajuda|aplicativo|preciso)$/.test(w)); if (!pal.length) return [];
       return atalhos.map((a) => [a, pal.filter((w) => semAcento(a.slice(1, 5).join(' ')).includes(w.replace(/s$/, ''))).length]).filter((x) => x[1] > 0).sort((x, y) => y[1] - x[1]).slice(0, 3).map((x) => ({ rotulo: x[0][1], attrs: x[0][3], desc: x[0][2] }));
     };
-    if (/^(oi|ola|e ai|bom dia|boa tarde|boa noite)\b/.test(t)) return R('Olá! Posso responder sobre o seu saldo, quanto entrou e saiu, PIX, faturas, vencimentos e onde fica cada função do app. O que você quer saber?');
+    if (/^(oi|ola|e ai|bom dia|boa tarde|boa noite)\b/.test(t)) return R('Olá! Posso responder sobre o seu saldo, quanto entrou e saiu, PIX, faturas, vencimentos e onde fica cada função da plataforma. O que você quer saber?');
     if (/ajuda|o que (voce|vc) (faz|sabe)|o que posso perguntar/.test(t)) return R('Pergunte coisas como:\n• Qual é o meu saldo?\n• Quanto gastei este mês?\n• Quanto entrou de PIX?\n• Quanto gastei com mercado?\n• Quando vence a fatura?\n• Quanto posso gastar por dia?\n• Onde conecto meu banco?');
     if (/\bpix\b/.test(t)) { const px = doPer.filter((l) => /\bpix\b/i.test(l.desc || '')); const i = px.filter((l) => l.tipo === 'receita'); const o = px.filter((l) => l.tipo === 'despesa'); return R(`PIX ${per.rotulo}:\n↙ Recebido: ${brl(soma(i))} (${i.length})\n↗ Enviado: ${brl(soma(o))} (${o.length})${px.length ? '\n\nMaiores:\n' + top(px, 3) : ''}`, [{ rotulo: 'Ver extrato do banco', attrs: 'data-acao="ver-extrato" data-id="todos"' }]); }
     if (/por dia|posso gastar|gastar por dia/.test(t)) { const r = resumoMes(ctx.lancs || [], mesDe(hoje)); const sd = sobraPorDia(r, mesDe(hoje), hoje); return R(sd ? (sd.negativo ? 'O mês está no vermelho: despesas maiores que as receitas. Hoje o ideal é não gastar mais.' : `Você pode gastar cerca de ${brl(sd.porDia)} por dia até o fim do mês (${sd.restam} dias).`) : 'Só consigo calcular isso para o mês atual.'); }
@@ -665,7 +665,7 @@
     if (/receit|entrou|entrada|recebi|ganhei|renda/.test(t)) return R(rec.length ? `Entraram ${brl(soma(rec))} ${per.rotulo} (${rec.length} lançamento${rec.length === 1 ? '' : 's'}).\n${top(rec, 3)}` : `Nenhuma receita ${per.rotulo}.`);
     if (/despes|gast|saiu|saida|paguei/.test(t)) { const cs = porCat(desp).slice(0, 3); return R(desp.length ? `Você gastou ${brl(soma(desp))} ${per.rotulo} (${desp.length} lançamento${desp.length === 1 ? '' : 's'}).\n\nPor categoria:\n${cs.map(([n, v]) => `• ${n}: ${brl(v)}`).join('\n')}` : `Nenhuma despesa ${per.rotulo}.`); }
     const ac = acharAtalhos();
-    if (ac.length) return R('Achei isto no app:\n' + ac.map((a) => `• ${a.rotulo}: ${a.desc}`).join('\n'), ac.map((a) => ({ rotulo: a.rotulo, attrs: a.attrs })));
+    if (ac.length) return R('Achei isto na plataforma:\n' + ac.map((a) => `• ${a.rotulo}: ${a.desc}`).join('\n'), ac.map((a) => ({ rotulo: a.rotulo, attrs: a.attrs })));
     return R('Não entendi essa. Tente perguntar sobre saldo, gastos, receitas, PIX, fatura ou vencimentos. Diga "ajuda" para ver exemplos.');
   }
 

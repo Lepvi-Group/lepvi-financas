@@ -187,7 +187,7 @@ foreach ($usuarios as $u) {
         . $bloco('Já venceram', '#B42318', $secoes['atrasado'])
         . $bloco('Vencem amanhã', '#2D4BFF', $secoes['breve'])
         . $blocoOrc($secoes['orc'])
-        . '<p style="font-size:14px;color:#4A4944;margin-top:22px">Depois de pagar, marque como pago no app para o aviso parar. Para desligar estes e-mails: Mais opções → Minha conta.</p>';
+        . '<p style="font-size:14px;color:#4A4944;margin-top:22px">Depois de pagar, marque como pago na plataforma para o aviso parar. Para desligar estes e-mails: Mais opções → Minha conta.</p>';
     $assunto = ($secoes['hoje'] ? '⏰ Vence hoje' : ($secoes['atrasado'] ? '⚠️ Vencimento atrasado' : ($secoes['breve'] ? '🔔 Vence amanhã' : '📊 Orçamento do mês'))) . ' · ' . $total . ($total === 1 ? ' item' : ' itens') . ' no Lepvi Finanças';
     if (enviar_email($u['email'], $assunto, email_html('Seus vencimentos', $corpo, 'Abrir o Lepvi Finanças', rtrim(cfg()['site_url'], '/') . '/'))) {
         foreach ($marcar as $ch) db()->prepare('INSERT INTO avisos (usuario_id, chave, enviado_em) VALUES (?,?,?)')->execute([$u['id'], $ch, agora()]);

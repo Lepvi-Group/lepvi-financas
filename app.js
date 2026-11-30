@@ -281,8 +281,8 @@
   function avisoAssinatura() {
     const a = V.ass; if (!a || !a.cobranca || a.isento) return '';
     const card = (cls, icone, tit, txt, cta) => `<button type="button" class="card assin-aviso ${cls}" data-acao="assinar"><span class="assin-ic">${svgA(icone)}</span><span class="assin-tx"><b>${tit}</b><span>${txt}</span></span><span class="assin-cta">${cta}</span></button>`;
-    if (!a.ativa && !a.acesso_ate) return card('nova', IC_CADEADO, 'Ative sua assinatura', 'Por enquanto o app está só para consulta. R$ 9,99/mês com Pix, boleto ou cartão; o primeiro pagamento libera 37 dias.', 'Assinar');
-    if (!a.ativa) return card('vencida', IC_CADEADO, 'Assinatura vencida', 'Seus dados estão guardados, mas o app está só para consulta. Renove por R$ 9,99/mês para voltar a lançar.', 'Renovar');
+    if (!a.ativa && !a.acesso_ate) return card('nova', IC_CADEADO, 'Ative sua assinatura', 'Por enquanto a plataforma está só para consulta. R$ 9,99/mês com Pix, boleto ou cartão; o primeiro pagamento libera 37 dias.', 'Assinar');
+    if (!a.ativa) return card('vencida', IC_CADEADO, 'Assinatura vencida', 'Seus dados estão guardados, mas a plataforma está só para consulta. Renove por R$ 9,99/mês para voltar a lançar.', 'Renovar');
     const d = diasAcesso();
     if (d !== null && d <= 3) return card('', LI.bell, `Sua assinatura vence ${d <= 0 ? 'hoje' : d === 1 ? 'amanhã' : `em ${d} dias`}`, a.assinou && !a.cancelada ? 'A cobrança do mês já está aberta.' : 'Renove por R$ 9,99/mês para não perder o acesso.', 'Pagar');
     return '';
@@ -308,7 +308,7 @@
       <ul class="pl-lista">${itens.map((t, i) => `<li style="--i:${i}"><span class="pl-ok">${svgA(IC_CHECK, 16)}</span>${t}</li>`).join('')}</ul>
       ${passos}
       ${(a.pagamentos || []).length ? `<details class="pl-hist"><summary>Pagamentos (${a.pagamentos.length})</summary><ul>${a.pagamentos.map((p) => `<li><span>${new Date(p.pago_em * 1000).toLocaleDateString('pt-BR')}</span><span class="num">${F.brl(p.valor)}</span>${p.estornado ? '<span class="selo">Estornado</span>' : ''}</li>`).join('')}</ul></details>` : ''}
-      ${emDia ? '' : '<p class="pl-nota">Sem a assinatura em dia, o app fica só para consulta: você vê e exporta tudo, mas não lança nem importa. Nada é apagado.</p>'}
+      ${emDia ? '' : '<p class="pl-nota">Sem a assinatura em dia, a plataforma fica só para consulta: você vê e exporta tudo, mas não lança nem importa. Nada é apagado.</p>'}
     </div>
     ${campo('CPF ou CNPJ de quem paga', '<input name="cpf" inputmode="numeric" autocomplete="off" required maxlength="18" placeholder="000.000.000-00">')}
     <p class="pl-seg">${svgA(LI.escudo, 18)}<span>Pagamento no ambiente seguro do Asaas. O app não vê os dados do seu cartão; o CPF ou CNPJ é exigido para emitir a cobrança.</span></p>
@@ -322,7 +322,7 @@
       const cpf = f.querySelector('input[name=cpf]');
       if (cpf) cpf.addEventListener('input', () => { const d = cpf.value.replace(/\D/g, '').slice(0, 14); cpf.value = d.length <= 11 ? d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2') : d.replace(/^(\d{2})(\d)/, '$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d)/, '.$1/$2').replace(/(\d{4})(\d)/, '$1-$2'); });
       const c = f.querySelector('#assin-cancelar');
-      if (c) c.onclick = async () => { if (!(await confirmar('Cancelar a assinatura?', `Não haverá novas cobranças. Você continua usando normalmente${ate ? ' até ' + ate : ''}; depois, o app fica só para consulta.`, 'Cancelar assinatura'))) return; try { V.ass = await api('assinatura_cancelar', {}); dlg.close(); render(); aviso('Assinatura cancelada.'); } catch (e) { aviso(e.message); } };
+      if (c) c.onclick = async () => { if (!(await confirmar('Cancelar a assinatura?', `Não haverá novas cobranças. Você continua usando normalmente${ate ? ' até ' + ate : ''}; depois, a plataforma fica só para consulta.`, 'Cancelar assinatura'))) return; try { V.ass = await api('assinatura_cancelar', {}); dlg.close(); render(); aviso('Assinatura cancelada.'); } catch (e) { aviso(e.message); } };
     });
   }
 
@@ -403,7 +403,7 @@
   }
   function formCaptura() {
     const url = location.origin + location.pathname.replace(/[^/]*$/, '') + 'api/captura.php';
-    abrir('Compras automáticas', `<p class="mut">Seu celular manda o aviso de compra do banco para cá e o app cria um item em <b>Para revisar</b>. Você não precisa dar a senha do banco a ninguém e não paga nada.</p>
+    abrir('Compras automáticas', `<p class="mut">Seu celular manda o aviso de compra do banco para cá e a plataforma cria um item em <b>Para revisar</b>. Você não precisa dar a senha do banco a ninguém e não paga nada.</p>
       <section class="card cap-passo"><h3>1. Gere sua chave</h3><p class="mut">É como uma senha só para este recurso. Ela aparece uma vez só; gerar outra desliga a anterior.</p>
         <button class="btn sec" type="button" id="cap-gerar">Gerar chave</button>
         <div id="cap-chave" hidden><label class="campo"><span>Sua chave (guarde agora)</span><input id="cap-token" readonly></label><button class="btn sec mini" type="button" data-copiar="#cap-token">Copiar chave</button></div></section>
@@ -413,7 +413,7 @@
         <details><summary>Android (app MacroDroid, grátis)</summary><ol class="cap-ol"><li>Novo macro → gatilho <b>Notificação recebida</b> e escolha o app do seu banco.</li><li>Ação <b>Requisição HTTP</b>, método <b>POST</b>, o endereço acima.</li><li>Cabeçalho <b>Authorization: Bearer</b> e a sua chave.</li><li>Corpo em JSON com o campo <b>texto</b> recebendo o texto da notificação (use a variável de texto da notificação do app).</li></ol></details>
         <details><summary>Banco que avisa por e-mail</summary><p class="mut">Se o seu e-mail permite regra de encaminhamento automático para um serviço de webhook, aponte para o endereço acima. Se precisar de ajuda, escreva para lepvi@lepvi.com.br.</p></details></section>
       <section class="card cap-passo"><h3>4. Confira se o celular está enviando</h3><p id="cap-status" class="mut" role="status" aria-live="polite"></p><button class="btn sec" type="button" id="cap-verificar">Verificar agora</button><p class="mut">Faça uma compra pequena ou peça ao banco um aviso de teste: quando o celular enviar, aqui aparece "recebido".</p></section>
-      <section class="card cap-passo"><h3>5. Teste o texto do aviso</h3><p class="mut">Cole um aviso real do banco (ou use o exemplo) e veja se o app entende.</p>
+      <section class="card cap-passo"><h3>5. Teste o texto do aviso</h3><p class="mut">Cole um aviso real do banco (ou use o exemplo) e veja se a plataforma entende.</p>
         <label class="campo"><span>Texto do aviso</span><textarea id="cap-texto" maxlength="600">Compra aprovada R$ 89,90 no estabelecimento MERCADO SOL com cartão final 1234.</textarea></label>
         <button class="btn sec" type="button" id="cap-testar">Testar</button><p id="cap-res" class="mut" role="status"></p></section>`, null, (f) => {
       const quando = (t) => { const min = Math.max(0, Math.round((Date.now() / 1000 - t) / 60)); return min < 1 ? 'agora há pouco' : min < 60 ? `há ${min} min` : min < 1440 ? `há ${Math.round(min / 60)} h` : `há ${Math.round(min / 1440)} dia(s)`; };
@@ -457,7 +457,7 @@
     if (!of.ativo) return formComoExportar();
     const quando = (t) => { if (!t) return 'ainda não sincronizou'; const min = Math.max(0, Math.round((Date.now() / 1000 - t) / 60)); return min < 1 ? 'atualizado agora há pouco' : min < 60 ? `atualizado há ${min} min` : min < 1440 ? `atualizado há ${Math.round(min / 60)} h` : `atualizado há ${Math.round(min / 1440)} dia(s)`; };
     const renova = of.conexoes.length ? new Date(Math.min(...of.conexoes.map((c) => c.criado_em)) * 1000 + 365 * 86400000).toLocaleDateString('pt-BR') : '';
-    const lista = of.conexoes.map((c) => `<div class="of-cx"><span class="of-ic" aria-hidden="true">🏦</span><span class="of-t"><b>${esc(c.instituicao)}</b><small>${c.status === 'erro' ? '⚠️ precisa de atenção, toque em Atualizar agora' : esc(quando(c.ultima_sync))}</small>${c.saldo != null ? `<small>Saldo no banco: <b class="num">${F.brl(c.saldo)}</b></small><small>${contaDoBanco(c.id) ? `Vai sozinho para <b>${esc(contaDoBanco(c.id).nome)}</b>` : 'Ainda não ligado a uma conta do app'}</small><button class="link" type="button" data-of-saldo="${esc(c.id)}">${contaDoBanco(c.id) ? 'Trocar conta' : 'Escolher conta'}</button>` : ''}</span><button class="btn sec mini" type="button" data-of-sair="${esc(c.id)}" aria-label="Desconectar ${esc(c.instituicao)}">Desconectar</button></div>`).join('');
+    const lista = of.conexoes.map((c) => `<div class="of-cx"><span class="of-ic" aria-hidden="true">🏦</span><span class="of-t"><b>${esc(c.instituicao)}</b><small>${c.status === 'erro' ? '⚠️ precisa de atenção, toque em Atualizar agora' : esc(quando(c.ultima_sync))}</small>${c.saldo != null ? `<small>Saldo no banco: <b class="num">${F.brl(c.saldo)}</b></small><small>${contaDoBanco(c.id) ? `Vai sozinho para <b>${esc(contaDoBanco(c.id).nome)}</b>` : 'Ainda não ligado a uma conta da plataforma'}</small><button class="link" type="button" data-of-saldo="${esc(c.id)}">${contaDoBanco(c.id) ? 'Trocar conta' : 'Escolher conta'}</button>` : ''}</span><button class="btn sec mini" type="button" data-of-sair="${esc(c.id)}" aria-label="Desconectar ${esc(c.instituicao)}">Desconectar</button></div>`).join('');
     const campoCred = of.tem_credencial ? '' : `<label class="campo"><span>Client ID</span><input name="client_id" autocomplete="off" autocapitalize="off" spellcheck="false" required></label><label class="campo"><span>Client Secret</span><input name="client_secret" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>`;
     const formulario = of.conexoes.length < 5 ? `<section class="card cap-passo"><h3>${of.conexoes.length ? 'Adicionar outro banco' : '3. Cole os códigos aqui'}</h3>
         <label class="campo"><span>Nome do banco (como você quer ver)</span><input name="instituicao" maxlength="60" placeholder="Ex.: Nubank" required></label>
@@ -494,8 +494,8 @@
     if (!c) return;
     const d = D();
     const atual = contaDoBanco(c.id);
-    abrir('Saldo do banco', `<p class="mut">Saldo de <b>${esc(c.instituicao)}</b> no banco: <b class="num">${F.brl(c.saldo)}</b>. Escolha a conta do app que mostra esse saldo. Ela passa a acompanhar o banco sozinha a cada atualização.</p>
-      <label class="campo"><span>Conta do app</span><select name="conta">${d.contas.filter((x) => x.tipo !== 'investimento').map((x) => `<option value="${esc(x.id)}" ${atual && atual.id === x.id ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select></label>
+    abrir('Saldo do banco', `<p class="mut">Saldo de <b>${esc(c.instituicao)}</b> no banco: <b class="num">${F.brl(c.saldo)}</b>. Escolha a conta da plataforma que mostra esse saldo. Ela passa a acompanhar o banco sozinha a cada atualização.</p>
+      <label class="campo"><span>Conta na plataforma</span><select name="conta">${d.contas.filter((x) => x.tipo !== 'investimento').map((x) => `<option value="${esc(x.id)}" ${atual && atual.id === x.id ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select></label>
       <p class="mut">Compras no cartão de crédito ficam na fatura do cartão e não mexem nesse saldo. Os lançamentos continuam; só o ponto de partida da conta é ajustado.</p>
       <div class="botoes"><button class="btn sec" type="button" data-fechar>Cancelar</button><button class="btn" type="submit">Ligar conta</button></div>`, (fd) => {
       const conta = d.contas.find((x) => x.id === fd.get('conta')); if (!conta) return false;
@@ -509,8 +509,8 @@
     const d = D();
     const banco = ((V.of && V.of.conexoes) || []).filter((c) => c.saldo != null);
     const dica = banco.length ? `<p class="mut">Seu banco conectado informou: ${banco.map((c) => `<b>${esc(c.instituicao)}</b> <b class="num">${F.brl(c.saldo)}</b>`).join(', ')}.</p>` : '';
-    abrir('Corrigir saldo', `<p class="mut">Abra o app do banco e digite quanto tem <b>hoje</b> em cada conta. Os lançamentos continuam iguais; o app só acerta o ponto de partida para o saldo bater.</p>${dica}
-      ${d.contas.filter((x) => !(x.ofConexao && contaDoBanco(x.ofConexao) && ((V.of && V.of.conexoes) || []).some((c) => c.id === x.ofConexao && c.saldo != null))).map((x) => { const sug = d.contas.length === 1 && banco.length === 1 ? banco[0].saldo : F.saldoConta(d.lancs, x); return `<label class="campo"><span>${esc(x.nome)} (hoje no app ${F.brl(F.saldoConta(d.lancs, x))})</span><input name="s-${esc(x.id)}" inputmode="decimal" value="${esc(String(sug).replace('.', ','))}" required></label>`; }).join('')}
+    abrir('Corrigir saldo', `<p class="mut">Abra o app do banco e digite quanto tem <b>hoje</b> em cada conta. Os lançamentos continuam iguais; a plataforma só acerta o ponto de partida para o saldo bater.</p>${dica}
+      ${d.contas.filter((x) => !(x.ofConexao && contaDoBanco(x.ofConexao) && ((V.of && V.of.conexoes) || []).some((c) => c.id === x.ofConexao && c.saldo != null))).map((x) => { const sug = d.contas.length === 1 && banco.length === 1 ? banco[0].saldo : F.saldoConta(d.lancs, x); return `<label class="campo"><span>${esc(x.nome)} (hoje na plataforma ${F.brl(F.saldoConta(d.lancs, x))})</span><input name="s-${esc(x.id)}" inputmode="decimal" value="${esc(String(sug).replace('.', ','))}" required></label>`; }).join('')}
       <p class="mut">Tem compra em <b>Para revisar</b>? Aprove ou descarte antes, porque o saldo do banco já inclui essas compras.</p>
       <div class="botoes"><button class="btn sec" type="button" data-fechar>Cancelar</button><button class="btn" type="submit">Corrigir saldo</button></div>`, (fd) => {
       let mudou = 0;
@@ -709,7 +709,7 @@
     ${d.cartoes.length ? `<section class="card" data-bloco="cartoes"><div class="sec-h"><h2 class="secao">Cartões</h2><button class="link" type="button" data-acao="ir-cartoes">Abrir</button></div><ul class="lista">${d.cartoes.map((c) => { const f = fats.find((x) => x.cartaoId === c.id); const u = F.limiteUsado(d.lancs, c.id); return `<li><div class="item"><span class="ic" style="${fundo(c.cor)};color:#fff">💳</span><div class="txt"><strong>${esc(c.nome)}</strong><span>${f ? `Fatura vence ${DATA_CURTA(f.vencimento)}` : 'Sem fatura aberta'} · limite livre ${m(c.limite - u)}</span></div><div class="val num">${f ? m(f.total) : m(0)}</div></div></li>`; }).join('')}</ul></section>` : vazio('💳', 'Acompanhe suas faturas', 'Cadastre seus cartões e veja o limite livre, a fatura aberta e o vencimento de cada um.', 'novo-cartao', 'Adicionar cartão', 'cartoes')}
     <section class="card" data-bloco="ultimos"><div class="sec-h"><h2 class="secao">Últimos lançamentos</h2><button class="link" type="button" data-acao="ir-lancs">Ver todos</button></div>
       ${ult.length ? `<ul class="lista">${ult.map(itemLanc).join('')}</ul>` : '<p class="mut" style="padding:8px 0">Nenhum lançamento neste mês.</p>'}</section>
-    ${contasVazio ? vazio('🏦', 'Acompanhe suas contas', 'Cadastre o seu banco e o saldo de hoje para o app mostrar o quanto você tem de verdade.', 'nova-conta', 'Adicionar conta') : ''}
+    ${contasVazio ? vazio('🏦', 'Acompanhe suas contas', 'Cadastre o seu banco e o saldo de hoje para a plataforma mostrar o quanto você tem de verdade.', 'nova-conta', 'Adicionar conta') : ''}
     <p class="centro"><button class="link" type="button" data-acao="personalizar">Personalizar a tela inicial (esconder o que não usa)</button></p>`;
   }
 
@@ -916,7 +916,7 @@
     ${grupo('Divisão de despesas',
       linha({ icone: LI.copia, titulo: 'Quem deve a sua parte', desc: (() => { const s = F.saldosDivisao(d.lancs); return s.length ? `${s.length} pessoa(s) a acertar · ${m(s.reduce((t, x) => t + x.total, 0))}` : 'Despesas divididas com casal ou sócios'; })(), attrs: 'data-acao="divisoes"' }))}
     ${grupo('Configurações',
-      linha({ icone: LI.texto, titulo: 'Configurações do app', desc: 'Ordem dos lançamentos, saldo diário, sugestões', attrs: 'data-acao="config"' }))}
+      linha({ icone: LI.texto, titulo: 'Configurações da plataforma', desc: 'Ordem dos lançamentos, saldo diário, sugestões', attrs: 'data-acao="config"' }))}
     ${grupo('Compartilhar',
       linha({ icone: LI.user, titulo: 'Compartilhar com outra pessoa', desc: !V.esp || V.esp.papel === 'sozinho' ? 'Cônjuge ou sócio vê e edita com você' : V.esp.papel === 'membro' ? `Você está no espaço de ${esc(V.esp.dono.nome)}` : `Compartilhando com ${esc(V.esp.membros[0].nome)}`, attrs: 'data-acao="compartilhar"' }))}
     ${grupo('Ferramentas',
@@ -931,13 +931,13 @@
       + linha({ icone: LI.bell, titulo: 'Assinaturas', desc: 'Cobranças que se repetem todo mês', attrs: 'data-acao="assinaturas"' })
       + linha({ icone: LI.brilho, titulo: 'Simulador de juros e metas', desc: 'Quanto vira se guardar todo mês', attrs: 'data-acao="simulador"' })
       + linha({ icone: LI.copia, titulo: 'Desafio das 52 semanas', desc: 'Guarde um pouco mais a cada semana', attrs: 'data-acao="desafio"' })
-      + linha({ icone: LI.chave, titulo: 'Bloqueio com PIN', desc: PIN.ativo() ? 'Ligado neste aparelho' : 'Peça um PIN ao abrir o app', attrs: 'data-acao="pin"' }))}
+      + linha({ icone: LI.chave, titulo: 'Bloqueio com PIN', desc: PIN.ativo() ? 'Ligado neste aparelho' : 'Peça um PIN ao abrir a plataforma', attrs: 'data-acao="pin"' }))}
     ${grupo('Seus dados',
       linha({ icone: LI.copia, titulo: 'Cópia de segurança', desc: 'Baixar um PDF da Lepvi Finanças com todos os seus dados', attrs: 'data-acao="backup"' })
       + linha({ tag: 'label', icone: LI.arquivo, titulo: 'Restaurar uma cópia', desc: 'Voltar os dados de um PDF da cópia de segurança', dentro: '<input id="rest" type="file" accept=".pdf,.json" hidden>' })
       + linha({ icone: LI.texto, titulo: 'Personalizar tela inicial', desc: 'Escolha o que aparece no Início', attrs: 'data-acao="personalizar"' })
       + linha({ icone: LI.mais, titulo: 'Categorias personalizadas', desc: 'Crie as suas, com ícone e cor', attrs: 'data-acao="categorias"' })
-      + linha({ icone: LI.brilho, titulo: 'Carregar dados de exemplo', desc: 'Para conhecer o app preenchido', attrs: 'data-acao="exemplo"' }))}
+      + linha({ icone: LI.brilho, titulo: 'Carregar dados de exemplo', desc: 'Para conhecer a plataforma preenchida', attrs: 'data-acao="exemplo"' }))}
     ${grupo('Sobre',
       linha({ icone: LI.texto, titulo: 'Tamanho do texto e contraste', desc: 'Facilita a leitura', attrs: 'data-acao="acess"' })
       + linha({ tag: 'a', icone: LI.escudo, titulo: 'Política de Privacidade', attrs: 'href="privacidade.html" target="_blank" rel="noopener"' })
@@ -961,7 +961,7 @@
     const voltar = `<button class="link" type="button" data-tela="inicio">‹ Início</button>`;
     if (!bancos.length) return ofLiberado()
       ? `<div class="tit"><h1>Extrato do banco</h1></div><div class="card vazio"><span class="emoji">🏦</span><p>Conecte o seu banco pelo Open Finance e o saldo, as entradas, as saídas e os PIX aparecem aqui sozinhos.</p><button class="btn" type="button" data-acao="openfinance">Conectar um banco</button></div>${voltar}`
-      : `<div class="tit"><h1>Extrato do banco</h1></div><div class="card vazio"><span class="emoji">🏦</span><p>Baixe o extrato OFX ou CSV no app do seu banco (é grátis) e importe aqui. Você revisa e o app separa por categoria.</p><button class="btn" type="button" data-acao="como-exportar">Como importar o extrato</button></div>${voltar}`;
+      : `<div class="tit"><h1>Extrato do banco</h1></div><div class="card vazio"><span class="emoji">🏦</span><p>Baixe o extrato OFX ou CSV no app do seu banco (é grátis) e importe aqui. Você revisa e a plataforma separa por categoria.</p><button class="btn" type="button" data-acao="como-exportar">Como importar o extrato</button></div>${voltar}`;
     const alvo = sel === 'todos' ? bancos : bancos.filter((b) => b.id === sel);
     const idsConta = new Set(alvo.map((b) => b.conta && b.conta.id).filter(Boolean)); const idsCartao = new Set(alvo.flatMap((b) => b.cartoes.map((c) => 'c:' + c.id)));
     const doMes = d.lancs.filter((l) => F.mesDe(l.data) === V.mes && !l.ignorar && l.tipo !== 'transf');
@@ -1036,7 +1036,7 @@
       + linha({ icone: LI.texto, titulo: 'Tamanho do texto e contraste', desc: 'Facilita a leitura', attrs: 'data-acao="acess"' }))}
     ${grupo('Segurança e privacidade',
       linha({ icone: LI.chave, titulo: 'Alterar senha', attrs: 'data-acao="senha"' })
-      + (V.ass && V.ass.cobranca && !V.ass.isento ? linha({ icone: LI.chave, titulo: 'Minha assinatura', desc: !V.ass.ativa ? 'Vencida: o app está só para consulta' : V.ass.acesso_ate ? `Em dia até ${new Date(V.ass.acesso_ate * 1000).toLocaleDateString('pt-BR')}` : 'R$ 9,99 por mês', attrs: 'data-acao="assinar"' }) : '')
+      + (V.ass && V.ass.cobranca && !V.ass.isento ? linha({ icone: LI.chave, titulo: 'Minha assinatura', desc: !V.ass.ativa ? 'Vencida: a plataforma está só para consulta' : V.ass.acesso_ate ? `Em dia até ${new Date(V.ass.acesso_ate * 1000).toLocaleDateString('pt-BR')}` : 'R$ 9,99 por mês', attrs: 'data-acao="assinar"' }) : '')
       + linha({ icone: LI.escudo, titulo: 'Verificação em dois passos', desc: u.dois_passos ? 'Ativada: pede um código do celular ao entrar' : 'Recomendado: pede um código do celular ao entrar', fim: u.dois_passos ? '<span class="selo ok">Ativa</span>' : '›', attrs: 'data-acao="dois-passos"' })
       + linha({ icone: LI.sair, titulo: 'Sair dos outros aparelhos', desc: 'Encerra o acesso em todo celular ou computador, menos neste', attrs: 'data-acao="sair-outros"' })
       + linha({ tag: 'a', icone: LI.baixar, titulo: 'Baixar meus dados', desc: 'Arquivo completo da sua conta (LGPD)', attrs: 'href="api/?a=exportar" download' })
@@ -1049,7 +1049,7 @@
   function menuConta() {
     const u = USER.info;
     abrir('Meu perfil', `<div class="conta-card" style="margin:0">${avatarHtml('grande')}<div class="conta-info"><h2>${esc(u.nome)}</h2><p>${esc(u.email)}</p></div></div>
-      <div class="card linhas">${linha({ icone: LI.user, titulo: 'Meu perfil', desc: 'Foto, nome e dados da conta', attrs: 'data-sheet="perfil"' })}${linha({ icone: LI.texto, titulo: 'Tamanho do texto e contraste', attrs: 'data-sheet="acess"' })}${linha({ icone: LI.brilho, titulo: 'Assistente', desc: 'Pergunte sobre as suas finanças', attrs: 'data-sheet="assistente"' })}${linha({ icone: LI.brilho, titulo: 'Atalhos e inteligências', desc: 'Ache qualquer função do app', attrs: 'data-sheet="busca"' })}${linha({ icone: LI.chave, titulo: 'Alterar senha', attrs: 'data-sheet="senha"' })}${linha({ icone: LI.escudo, titulo: 'Verificação em dois passos', desc: u.dois_passos ? 'Ativada' : 'Recomendado: proteja sua conta', attrs: 'data-sheet="dois"' })}${linha({ icone: LI.mais, titulo: 'Mais opções', desc: 'Contas, importar, cópia de segurança', attrs: 'data-sheet="mais"' })}</div>
+      <div class="card linhas">${linha({ icone: LI.user, titulo: 'Meu perfil', desc: 'Foto, nome e dados da conta', attrs: 'data-sheet="perfil"' })}${linha({ icone: LI.texto, titulo: 'Tamanho do texto e contraste', attrs: 'data-sheet="acess"' })}${linha({ icone: LI.brilho, titulo: 'Assistente', desc: 'Pergunte sobre as suas finanças', attrs: 'data-sheet="assistente"' })}${linha({ icone: LI.brilho, titulo: 'Atalhos e inteligências', desc: 'Ache qualquer função da plataforma', attrs: 'data-sheet="busca"' })}${linha({ icone: LI.chave, titulo: 'Alterar senha', attrs: 'data-sheet="senha"' })}${linha({ icone: LI.escudo, titulo: 'Verificação em dois passos', desc: u.dois_passos ? 'Ativada' : 'Recomendado: proteja sua conta', attrs: 'data-sheet="dois"' })}${linha({ icone: LI.mais, titulo: 'Mais opções', desc: 'Contas, importar, cópia de segurança', attrs: 'data-sheet="mais"' })}</div>
       <button class="btn bloco" type="button" data-sheet="sair">${svg(LI.sair)}&nbsp; Sair</button>`, null, (f) => {
       f.querySelectorAll('[data-sheet]').forEach((b) => b.addEventListener('click', () => { const a = b.dataset.sheet; dlg.close(); if (a === 'perfil' || a === 'mais') ir(a); else if (a === 'acess') formAcess(); else if (a === 'assistente') formAssistente(); else if (a === 'busca') formBusca(); else if (a === 'senha') formSenha(); else if (a === 'dois') formDoisPassos(); else sair(); }));
     });
@@ -1299,7 +1299,7 @@
       f.querySelectorAll('input[name=cor]').forEach((r) => r.addEventListener('change', () => { corMexida = true; }));
       const detecta = () => {
         const b = F.bancoVisual(nomeI.value);
-        prev.innerHTML = b ? `${seloBanco(nomeI.value, '', 'med')}<span>Reconhecemos o <b>${esc(b.nome)}</b>. O ícone e a cor ficam no app.</span>` : (nomeI.value.trim().length > 1 ? `${seloBanco(nomeI.value, f.querySelector('input[name=cor]:checked') ? f.querySelector('input[name=cor]:checked').value : '', 'med')}<span>Banco não reconhecido: usamos as iniciais.</span>` : '');
+        prev.innerHTML = b ? `${seloBanco(nomeI.value, '', 'med')}<span>Reconhecemos o <b>${esc(b.nome)}</b>. O ícone e a cor ficam na plataforma.</span>` : (nomeI.value.trim().length > 1 ? `${seloBanco(nomeI.value, f.querySelector('input[name=cor]:checked') ? f.querySelector('input[name=cor]:checked').value : '', 'med')}<span>Banco não reconhecido: usamos as iniciais.</span>` : '');
         if (b && !corMexida) { const r = [...f.querySelectorAll('input[name=cor]')].find((x) => x.value.toLowerCase() === b.cor.toLowerCase()); if (r) r.checked = true; }
       };
       nomeI.addEventListener('input', detecta); detecta();
@@ -1309,9 +1309,9 @@
     abrir(novo ? 'Novo cartão' : 'Editar cartão', `${campo('Nome do cartão', `<input name="nome" required maxlength="30" value="${esc(c.nome || '')}" placeholder="Ex.: Nubank, Itaú Empresa">`)}
       <div class="banco-prev" id="banco-prev"></div>
       ${campo('Limite (R$)', `<input name="limite" required inputmode="decimal" value="${val2(c.limite)}" placeholder="0,00">`)}
-      <p class="rep-resumo"><b>Para que serve:</b> o app monta a fatura sozinho, avisa quando ela vence e mostra quanto do limite você já usou. A compra no crédito não tira dinheiro da sua conta antes da hora: só sai quando você paga a fatura. <b>Não usa cartão de crédito? Não precisa cadastrar.</b><br><b>Segurança:</b> não pedimos número do cartão, validade nem código de segurança. Só o nome, o limite e os dias da fatura, e tudo fica cifrado.<br>Compras até o <b>dia do fechamento</b> entram na fatura que vence neste mês; as feitas depois vão para a do mês seguinte. Os dois dias estão no app do seu banco, na tela do cartão.</p>
+      <p class="rep-resumo"><b>Para que serve:</b> a plataforma monta a fatura sozinho, avisa quando ela vence e mostra quanto do limite você já usou. A compra no crédito não tira dinheiro da sua conta antes da hora: só sai quando você paga a fatura. <b>Não usa cartão de crédito? Não precisa cadastrar.</b><br><b>Segurança:</b> não pedimos número do cartão, validade nem código de segurança. Só o nome, o limite e os dias da fatura, e tudo fica cifrado.<br>Compras até o <b>dia do fechamento</b> entram na fatura que vence neste mês; as feitas depois vão para a do mês seguinte. Os dois dias estão no app do seu banco, na tela do cartão.</p>
       <div class="dupla">${campo('Dia do fechamento', `<input name="fechamento" type="number" min="1" max="31" required value="${c.fechamento || ''}" placeholder="Ex.: 5"><small class="mut">Dia em que a fatura fecha.</small>`)}${campo('Dia do vencimento', `<input name="vencimento" type="number" min="1" max="31" required value="${c.vencimento || ''}" placeholder="Ex.: 12"><small class="mut">Dia de pagar a fatura.</small>`)}</div>
-      ${campo('Final do cartão (opcional)', `<input name="final" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" value="${esc(c.final || '')}" placeholder="4 últimos números"><small class="mut">Ajuda o app a achar o cartão certo nos avisos do banco.</small>`)}
+      ${campo('Final do cartão (opcional)', `<input name="final" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" value="${esc(c.final || '')}" placeholder="4 últimos números"><small class="mut">Ajuda a plataforma a achar o cartão certo nos avisos do banco.</small>`)}
       ${campo('Cor', radios('cor', CORES.map((x) => [x, '']), c.cor || CORES[d_cartoes() % CORES.length], 'cores').replace(/<span>/g, '<span>'))}
       <div class="botoes">${novo ? '' : '<button class="btn perigo" type="button" id="exc">Excluir</button>'}<button class="btn" type="submit">Salvar</button></div>`,
     (fd) => {
@@ -1387,7 +1387,7 @@
     abrir(novo ? 'Novo objetivo' : 'Editar objetivo', `${campo('Nome', `<input name="nome" required maxlength="40" value="${esc(o.nome || '')}" placeholder="Ex.: Viagem, Reserva de emergência">`)}
       <div class="dupla">${campo('Quanto precisa (R$)', `<input name="meta" required inputmode="decimal" value="${val2(o.meta)}">`)}${campo('Já guardado (R$)', `<input name="guardado" inputmode="decimal" value="${val2(o.guardado || 0)}">`)}</div>
       ${campo('Prazo (opcional)', `<input name="prazo" type="month" value="${esc(o.prazo || '')}">`)}
-      ${campo('Quanto guardar por mês (opcional)', `<input name="mensal" inputmode="decimal" value="${val2(o.mensal)}" placeholder="Em branco: o app sugere pelo prazo"><small class="mut">Você acompanha, mês a mês, se está no caminho.</small>`)}
+      ${campo('Quanto guardar por mês (opcional)', `<input name="mensal" inputmode="decimal" value="${val2(o.mensal)}" placeholder="Em branco: a plataforma sugere pelo prazo"><small class="mut">Você acompanha, mês a mês, se está no caminho.</small>`)}
       <div class="botoes">${novo ? '' : '<button class="btn perigo" type="button" id="exc">Excluir</button>'}<button class="btn" type="submit">Salvar</button></div>`,
     (fd) => {
       const reg = { nome: fd.get('nome').trim(), meta: F.arred(F.numeroBR(fd.get('meta'))), guardado: F.arred(F.numeroBR(fd.get('guardado') || '0')), prazo: fd.get('prazo') || '', mensal: F.arred(F.numeroBR(fd.get('mensal') || '0')) || 0 };
@@ -1457,11 +1457,11 @@
     const fq = [
       ['Como lanço uma despesa rápido?', 'Toque em + e escreva uma frase, como "gastei 45 no mercado ontem". Você também pode tocar em Falar. O app preenche e você confere antes de salvar.'],
       ['Como funciona o cartão de crédito?', 'Cadastre o cartão com o dia de fechamento e de vencimento. Cada compra entra na fatura certa sozinha, e você paga a fatura quando ela vencer.'],
-      ['Como o app avisa dos vencimentos?', 'Por e-mail, de manhã: vence hoje, vence em breve e atrasado. Você liga e desliga em Meu perfil.'],
+      ['Como a plataforma avisa dos vencimentos?', 'Por e-mail, de manhã: vence hoje, vence em breve e atrasado. Você liga e desliga em Meu perfil.'],
       ['Posso usar com outra pessoa?', 'Sim. Em Mais opções → Compartilhar, convide uma pessoa por link. Vocês dois veem e editam os mesmos dados, cada um com a própria senha.'],
-      ['Como o app lê os avisos do banco?', 'Em Mais opções → Conectar avisos do banco você pega uma chave e segue o passo a passo no celular. As compras viram lançamentos "para revisar", sem você dar a senha do banco.'],
+      ['Como a plataforma lê os avisos do banco?', 'Em Mais opções → Conectar avisos do banco você pega uma chave e segue o passo a passo no celular. As compras viram lançamentos "para revisar", sem você dar a senha do banco.'],
       ['Meus dados estão seguros?', 'Os dados ficam cifrados no servidor, a senha é guardada de forma irreversível e você pode baixar ou apagar tudo quando quiser, em Meu perfil. Dá para ligar um PIN neste aparelho.'],
-      ['Como importo o extrato do banco?', 'No app ou no site do seu banco, baixe o extrato (ou a fatura do cartão) em OFX ou CSV: é grátis em todos os grandes bancos. Depois, em Mais opções → Importar extrato ou fatura, escolha o arquivo. Você revisa, o app sugere a categoria e não repete o que já entrou.'],
+      ['Como importo o extrato do banco?', 'No app ou no site do seu banco, baixe o extrato (ou a fatura do cartão) em OFX ou CSV: é grátis em todos os grandes bancos. Depois, em Mais opções → Importar extrato ou fatura, escolha o arquivo. Você revisa, a plataforma sugere a categoria e não repete o que já entrou.'],
     ];
     abrir('Central de ajuda', `${fq.map(([q, r]) => `<details class="mais-campos"><summary>${esc(q)}</summary><div class="mais-corpo"><p>${esc(r)}</p></div></details>`).join('')}
       <p class="mut">Não achou? Fale com a gente:</p><div class="botoes"><a class="btn sec" href="mailto:lepvi@lepvi.com.br?subject=${encodeURIComponent('Ajuda com o Lepvi Finanças')}&body=${encodeURIComponent(msgAjuda)}">Enviar e-mail</a><a class="btn sec" target="_blank" rel="noopener" href="https://wa.me/5535910024730?text=${encodeURIComponent(msgAjuda)}">Falar no WhatsApp</a></div>`, null);
@@ -1673,7 +1673,7 @@
     const tecla = (n) => `<button type="button" class="tk" data-k="${n}" aria-label="${n}">${n}</button>`;
     t.innerHTML = `<div class="trava-c">
       <svg class="trava-logo" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="tvg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3A7BFF"/><stop offset=".5" stop-color="#8A3DFF"/><stop offset="1" stop-color="#C04DFF"/></linearGradient></defs><path fill="url(#tvg)" d="M10 24L34 0V64L46 76H90L66 100H10Z"/><path fill="url(#tvg)" d="M60 26H84V50H60Z"/></svg>
-      <h2 id="trava-t">${nome ? 'Olá, ' + esc(nome) : 'App bloqueado'}</h2><p class="trava-sub">Digite o seu PIN para continuar</p>
+      <h2 id="trava-t">${nome ? 'Olá, ' + esc(nome) : 'Plataforma bloqueada'}</h2><p class="trava-sub">Digite o seu PIN para continuar</p>
       <div class="trava-pontos" id="trava-pontos" role="img" aria-label="Nenhum número digitado"></div>
       <p id="trava-e" class="trava-erro" role="alert"></p>
       <div class="trava-teclas">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(tecla).join('')}<button type="button" class="tk tk-sec" data-esqueci aria-label="Esqueci o PIN">Esqueci</button>${tecla(0)}<button type="button" class="tk tk-sec" data-ap aria-label="Apagar o último número">⌫</button></div>
@@ -1747,7 +1747,7 @@
       });
       return;
     }
-    abrir('Verificação em dois passos', `<p class="of-selo on">● Ativada</p><p class="mut">Ao entrar, o app pede a senha e depois o código do app autenticador. Para mudar algo, confirme a senha e um código atual (do app ou de reserva).</p>
+    abrir('Verificação em dois passos', `<p class="of-selo on">● Ativada</p><p class="mut">Ao entrar, a plataforma pede a senha e depois o código do app autenticador. Para mudar algo, confirme a senha e um código atual (do app ou de reserva).</p>
       <section class="card cap-passo"><label class="campo"><span>Senha</span><input name="senha" type="password" autocomplete="current-password" required></label>
       <label class="campo"><span>Código</span><input name="codigo" autocomplete="one-time-code" maxlength="12" required></label>
       <div class="botoes rodape-form"><button class="btn sec" type="button" id="d2-novos">Gerar novos códigos de reserva</button><button class="btn perigo" type="button" id="d2-off">Desativar</button></div></section>`, null, (f) => {
@@ -1844,7 +1844,7 @@
       ['Caixa', 'No internet banking: Extrato → escolha o mês → Salvar em OFX.'],
       ['Santander, C6 e outros', 'Procure Extrato → Exportar, Baixar ou Salvar e escolha OFX (às vezes aparece como "Money") ou CSV/Excel.'],
     ];
-    abrir('Importar o extrato do banco', `<p class="rep-resumo"><b>Grátis em todos os grandes bancos.</b> Baixe o extrato da conta ou a fatura do cartão em <b>OFX</b> (melhor opção) ou <b>CSV</b> e envie aqui. Você revisa antes, o app sugere a categoria e <b>não repete</b> o que já entrou, mesmo importando o mesmo mês de novo.</p>
+    abrir('Importar o extrato do banco', `<p class="rep-resumo"><b>Grátis em todos os grandes bancos.</b> Baixe o extrato da conta ou a fatura do cartão em <b>OFX</b> (melhor opção) ou <b>CSV</b> e envie aqui. Você revisa antes, a plataforma sugere a categoria e <b>não repete</b> o que já entrou, mesmo importando o mesmo mês de novo.</p>
       ${bancos.map(([b, p]) => `<details class="mais-campos"><summary>${esc(b)}</summary><div class="mais-corpo"><p>${esc(p)}</p></div></details>`).join('')}
       <p class="mut">Dica: importe uma vez por semana ou por mês. O app nunca pede a senha do seu banco.</p>
       <div class="botoes rodape-form"><button class="btn sec" type="button" data-fechar>Fechar</button><label class="btn">Escolher arquivo<input id="arq" type="file" accept=".ofx,.csv,.txt" hidden></label></div>`);
@@ -2089,7 +2089,7 @@
     const tema = S.tema || 'claro'; const i = idxEscala();
     abrir('Acessibilidade', `
       <section><h3 class="a11y-t" id="a11y-tam">Tamanho do texto</h3><div class="a11y-passo" role="group" aria-labelledby="a11y-tam"><button type="button" data-z="-1" aria-label="Diminuir o texto" ${i === 0 ? 'disabled' : ''}>− A</button><output aria-live="polite">${ESCALAS[i]}%</output><button type="button" data-z="1" aria-label="Aumentar o texto" ${i === ESCALAS.length - 1 ? 'disabled' : ''}>A +</button></div></section>
-      <section><h3 class="a11y-t" id="a11y-cor">Cores do app</h3><div class="a11y-temas" role="radiogroup" aria-labelledby="a11y-cor">${[['claro', 'Claro', sol], ['escuro', 'Escuro', lua], ['auto', 'Automático', tela]].map(([k, t, d]) => `<button type="button" role="radio" aria-checked="${tema === k}" data-t="${k}">${svg(d)}${t}</button>`).join('')}</div></section>
+      <section><h3 class="a11y-t" id="a11y-cor">Cores da plataforma</h3><div class="a11y-temas" role="radiogroup" aria-labelledby="a11y-cor">${[['claro', 'Claro', sol], ['escuro', 'Escuro', lua], ['auto', 'Automático', tela]].map(([k, t, d]) => `<button type="button" role="radio" aria-checked="${tema === k}" data-t="${k}">${svg(d)}${t}</button>`).join('')}</div></section>
       ${troca('semMovimento', 'Reduzir animações', !!S.semMovimento)}${troca('destacar', 'Destacar links e foco do teclado', !!S.destacar)}${troca('contraste', 'Alto contraste (preto, branco e bordas fortes)', document.documentElement.dataset.contraste === 'alto')}
       <button type="button" class="a11y-rest" data-a="padrao">${svg(volta)} Restaurar padrão</button>
       <p class="mut">As mudanças valem na hora e ficam salvas neste aparelho. Você também pode ampliar a página com o zoom do navegador.</p>`, null, (f) => {

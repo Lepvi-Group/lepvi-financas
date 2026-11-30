@@ -125,7 +125,7 @@ function assinatura_exportar(string $dono): array
 /* Gravar exige assinatura em dia (do dono do espaço: quem foi convidado usa a assinatura de quem convidou). 402 = pagamento necessário. */
 function exigir_assinatura(string $dono): void
 {
-    if (!assinatura_situacao($dono)['ativa']) erro('Sua assinatura está vencida: o app está só para consulta. Assine por R$ 9,99 por mês para voltar a lançar e importar.', 402);
+    if (!assinatura_situacao($dono)['ativa']) erro('Sua assinatura está vencida: a plataforma está só para consulta. Assine por R$ 9,99 por mês para voltar a lançar e importar.', 402);
 }
 
 function asaas_http(string $metodo, string $caminho, ?array $corpo = null): array
