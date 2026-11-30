@@ -13,6 +13,17 @@
 - Compartilhamento com cônjuge ou sócio, cada um com a própria senha.
 - Segurança: dados cifrados no servidor, verificação em dois passos, PIN no aparelho, exportação e exclusão dos dados (LGPD).
 
+## Preço
+
+- Criar a conta é grátis (só visualização).
+- Assinatura: R$ 9,99 por mês, paga por Pix, boleto ou cartão (cobrança pelo Asaas). Cancela quando quiser; o acesso já pago continua até o fim. Arrependimento em até 7 dias com devolução integral.
+
+## Perguntas frequentes
+
+- Pede a senha do banco? Não. Você importa o extrato OFX ou CSV baixado no próprio banco.
+- Serve para MEI? Sim: separa pessoa física e empresa, acompanha o limite anual e lembra do DAS.
+- Os dados ficam seguros? Ficam cifrados no servidor, com verificação em dois passos e opção de baixar ou apagar tudo (LGPD).
+
 ## Links
 
 - App: https://financas.lepvi.com.br/

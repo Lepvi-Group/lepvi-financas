@@ -104,7 +104,13 @@ function oauth_resolver(string $p, array $c): array
         // Na Microsoft o e-mail pode não ser verificado (risco de tomada de conta): pede para entrar com a senha.
         if (!$verificado) return ['erro' => 'conta-existente'];
         db()->prepare('INSERT INTO identidades (provedor, sub, usuario_id, criado_em) VALUES (?,?,?,?)')->execute([$p, $sub, $u['id'], agora()]);
-        if (!$u['email_verificado']) db()->prepare('UPDATE usuarios SET email_verificado = 1 WHERE id = ?')->execute([$u['id']]);
+        if (!$u['email_verificado']) {
+            // Conta nunca confirmada: quem a criou pode não ser o dono do e-mail (tomada de conta antecipada).
+            // A senha dela deixa de valer, junto com sessões e links; o dono de verdade cria a sua depois, se quiser.
+            db()->prepare('UPDATE usuarios SET email_verificado = 1, senha_hash = ? WHERE id = ?')->execute([gerar_hash(token_aleatorio()), $u['id']]);
+            db()->prepare('DELETE FROM sessoes WHERE usuario_id = ?')->execute([$u['id']]);
+            db()->prepare('DELETE FROM tokens WHERE usuario_id = ?')->execute([$u['id']]);
+        }
         $u['email_verificado'] = 1;
         return ['acao' => 'login', 'usuario' => $u];
     }

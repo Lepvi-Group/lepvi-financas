@@ -967,3 +967,10 @@ body.doc .texto b { font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .plano, .pl-valor, .pl-lista li, .pl-passos li, .pl-passos li::after, #dlg.dlg-plano form > * { animation: none !important; } }
 .aceite-txt { font-size: .88rem; line-height: 1.45; margin: 4px 0 0; text-align: center; }
 html[data-esquema="escuro"]:not([data-contraste="alto"]) .pl-ok { color: #0E2A20; }
+/* Histórico de pagamentos da assinatura */
+.pl-hist{margin:14px 0 0;border-top:1px solid var(--linha,#E6E5E0);padding-top:10px}
+.pl-hist summary{cursor:pointer;font-weight:600;padding:6px 0;min-height:44px;display:flex;align-items:center}
+.pl-hist ul{list-style:none;margin:4px 0 0;padding:0}
+.pl-hist li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--linha,#E6E5E0);font-size:.95rem}
+.pl-hist li:last-child{border-bottom:0}
+.pl-hist li .num{margin-left:auto}

@@ -306,6 +306,7 @@
         <p class="pl-sub">Pix, boleto ou cartão</p></div>
       <ul class="pl-lista">${itens.map((t, i) => `<li style="--i:${i}"><span class="pl-ok">${svgA(IC_CHECK, 16)}</span>${t}</li>`).join('')}</ul>
       ${passos}
+      ${(a.pagamentos || []).length ? `<details class="pl-hist"><summary>Pagamentos (${a.pagamentos.length})</summary><ul>${a.pagamentos.map((p) => `<li><span>${new Date(p.pago_em * 1000).toLocaleDateString('pt-BR')}</span><span class="num">${F.brl(p.valor)}</span>${p.estornado ? '<span class="selo">Estornado</span>' : ''}</li>`).join('')}</ul></details>` : ''}
       ${emDia ? '' : '<p class="pl-nota">Sem a assinatura em dia, o app fica só para consulta: você vê e exporta tudo, mas não lança nem importa. Nada é apagado.</p>'}
     </div>
     ${campo('CPF ou CNPJ de quem paga', '<input name="cpf" inputmode="numeric" autocomplete="off" required maxlength="18" placeholder="000.000.000-00">')}
@@ -1036,6 +1037,7 @@
       linha({ icone: LI.chave, titulo: 'Alterar senha', attrs: 'data-acao="senha"' })
       + (V.ass && V.ass.cobranca && !V.ass.isento ? linha({ icone: LI.chave, titulo: 'Minha assinatura', desc: !V.ass.ativa ? 'Vencida: o app está só para consulta' : V.ass.acesso_ate ? `Em dia até ${new Date(V.ass.acesso_ate * 1000).toLocaleDateString('pt-BR')}` : 'R$ 9,99 por mês', attrs: 'data-acao="assinar"' }) : '')
       + linha({ icone: LI.escudo, titulo: 'Verificação em dois passos', desc: u.dois_passos ? 'Ativada: pede um código do celular ao entrar' : 'Recomendado: pede um código do celular ao entrar', fim: u.dois_passos ? '<span class="selo ok">Ativa</span>' : '›', attrs: 'data-acao="dois-passos"' })
+      + linha({ icone: LI.sair, titulo: 'Sair dos outros aparelhos', desc: 'Encerra o acesso em todo celular ou computador, menos neste', attrs: 'data-acao="sair-outros"' })
       + linha({ tag: 'a', icone: LI.baixar, titulo: 'Baixar meus dados', desc: 'Arquivo completo da sua conta (LGPD)', attrs: 'href="api/?a=exportar" download' })
       + linha({ tag: 'a', icone: LI.escudo, titulo: 'Política de Privacidade', attrs: 'href="privacidade.html" target="_blank" rel="noopener"' }))}
     ${grupo('Zona de risco', linha({ icone: LI.lixo, titulo: 'Excluir meu cadastro', desc: 'Apaga o cadastro e todos os dados, para sempre', perigo: true, attrs: 'data-acao="excluir-conta"' }))}
@@ -1819,8 +1821,13 @@
       f.addEventListener('submit', async (ev) => { ev.preventDefault(); try { await api('mudar_senha', { atual: f.atual.value, nova: f.nova.value }); dlg.close(); aviso('Senha alterada. Enviamos um e-mail de confirmação.'); } catch (e) { aviso(e.message); } });
     });
   }
+  async function sairOutros() {
+    let n = 0; try { n = Math.max(0, ((await api('sessoes')) || {}).ativas - 1); } catch (e) { /* segue com a pergunta */ }
+    if (!(await confirmar('Sair dos outros aparelhos?', n > 0 ? `Sua conta está aberta em mais ${n} ${n === 1 ? 'aparelho' : 'aparelhos'}. Eles vão pedir para entrar de novo; este continua aberto.` : 'Qualquer outro celular ou computador com a conta aberta vai pedir para entrar de novo; este continua aberto.', 'Sair dos outros', false))) return;
+    try { const r = await api('sessoes_encerrar', {}); aviso(r.encerradas ? `Pronto: ${r.encerradas} ${r.encerradas === 1 ? 'acesso encerrado' : 'acessos encerrados'}.` : 'Pronto: não havia outro aparelho conectado.'); } catch (e) { aviso(e.message); }
+  }
   function formExcluirConta() {
-    abrir('Excluir meu cadastro', `<p>Isso apaga o seu cadastro e <b>todos</b> os seus dados financeiros do servidor, de forma definitiva. Não dá para desfazer. Antes, se quiser, baixe uma cópia em "Baixar meus dados".</p>${campoSenha('Digite sua senha para confirmar', 'name="senha" type="password" required autocomplete="current-password"')}<div class="botoes"><button class="btn sec" type="button" data-fechar>Cancelar</button><button class="btn perigo" type="submit">Excluir para sempre</button></div>`, null, (f) => {
+    abrir('Excluir meu cadastro', `<p>Isso apaga o seu cadastro e <b>todos</b> os seus dados financeiros do servidor, de forma definitiva. Não dá para desfazer. Antes, se quiser, baixe uma cópia em "Baixar meus dados".</p><p class="mut">Entrou com Google ou Microsoft e não tem senha? Crie uma em Alterar senha → "Enviar um link para o meu e-mail".</p>${campoSenha('Digite sua senha para confirmar', 'name="senha" type="password" required autocomplete="current-password"')}<div class="botoes"><button class="btn sec" type="button" data-fechar>Cancelar</button><button class="btn perigo" type="submit">Excluir para sempre</button></div>`, null, (f) => {
       f.addEventListener('submit', async (ev) => { ev.preventDefault(); try { await api('excluir', { senha: f.senha.value }); dlg.close(); USER.logado = false; limparMemoria(); V.auth = 'entrar'; V.msg = 'Seu cadastro e todos os seus dados foram apagados.'; await carregarTurnstile(); render(); } catch (e) { aviso(e.message); } });
     });
   }
@@ -1981,6 +1988,7 @@
       categorias: () => formCategorias(),
       oauth: () => { try { sessionStorage.setItem(IDA_OAUTH, '1'); } catch (e) { /* sem armazenamento */ } window.location.href = 'api/oauth.php?a=iniciar&p=' + encodeURIComponent(t.dataset.p); },
       'excluir-conta': () => formExcluirConta(),
+      'sair-outros': () => sairOutros(),
       'auth-entrar': () => { V.auth = 'entrar'; V.msg = ''; render(); },
       'auth-esqueci': () => { V.auth = 'esqueci'; V.msg = ''; render(); },
       'auth-cadastro': () => { V.auth = 'cadastro'; V.msg = ''; render(); },

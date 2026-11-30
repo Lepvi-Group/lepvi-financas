@@ -24,12 +24,13 @@ try {
         resp(['provedor' => oauth_provedores()[$pend['p']]['nome'] ?? '', 'email' => $pend['email'], 'nome' => $pend['nome']]);
     }
     // Leitura sem efeito colateral (exportar baixa um arquivo).
-    if ($metodo === 'GET' && in_array($acao, ['eu', 'dados', 'exportar', 'capturas', 'anexos', 'anexo', 'espaco', 'conexoes', 'assinatura'], true)) {
+    if ($metodo === 'GET' && in_array($acao, ['eu', 'dados', 'exportar', 'capturas', 'anexos', 'anexo', 'espaco', 'conexoes', 'assinatura', 'sessoes'], true)) {
         $u = exigir_usuario();
         $dono = espaco_dono($u['id']);
         if ($acao === 'eu') resp(['usuario' => usuario_publico($u)]);
         if ($acao === 'espaco') resp(espaco_info($u, $dono));
-        if ($acao === 'assinatura') resp(assinatura_situacao($dono) + ['dono' => $dono === $u['id']]);
+        if ($acao === 'sessoes') { $q = db()->prepare('SELECT COUNT(*) FROM sessoes WHERE usuario_id = ? AND expira_em > ?'); $q->execute([$u['id'], agora()]); resp(['ativas' => (int) $q->fetchColumn()]); }
+        if ($acao === 'assinatura') resp(assinatura_situacao($dono) + ['dono' => $dono === $u['id'], 'pagamentos' => $dono === $u['id'] ? assinatura_pagamentos($dono) : []]);
         if ($acao === 'conexoes') resp(['ativo' => openfinance_liberado($dono), 'tem_credencial' => pluggy_cred($dono) !== null, 'conexoes' => of_conexoes($dono)]);
         if ($acao === 'capturas') {
             $k = db()->prepare('SELECT criado_em, ultimo_uso FROM chaves_captura WHERE usuario_id = ?');
@@ -74,6 +75,7 @@ try {
             'dados_financeiros' => $d ? json_decode((string) decifrar($d['conteudo']), true) : null,
             'avisos_do_banco_para_revisar' => capturas_listar($dono),
             'fotos_de_comprovantes' => $fotos,
+            'assinatura' => $dono === $u['id'] ? assinatura_exportar($u['id']) : null,
         ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
         exit;
     }
@@ -111,10 +113,15 @@ try {
             $senha = (string) ($b['senha'] ?? '');
             validar_senha($senha, $email);
             if (($b['aceite'] ?? false) !== true) erro('É preciso aceitar a Política de Privacidade e os Termos de Uso.', 422);
-            $s = db()->prepare('SELECT id FROM usuarios WHERE email = ?');
+            $s = db()->prepare('SELECT id, email_verificado FROM usuarios WHERE email = ?');
             $s->execute([$email]);
-            $existente = $s->fetchColumn();
-            if ($existente) {
+            $ex = $s->fetch();
+            $existente = $ex ? $ex['id'] : false;
+            if ($ex && !$ex['email_verificado']) {
+                // Conta que nunca foi confirmada (link venceu, ou alguém usou este e-mail): o dono do e-mail recebe um link
+                // para criar a própria senha. Ao criar, a conta é ativada e a senha antiga deixa de valer.
+                enviar_email($email, 'Ative sua conta no Lepvi Finanças', email_html('Ative sua conta', '<p style="margin:0 0 12px">Já existe um cadastro com este e-mail, mas ele ainda não foi confirmado.</p><p style="margin:0">Para ativar, crie sua senha pelo botão abaixo. O link vale por <b>1 hora</b>. Se não foi você, ignore este e-mail.</p>', 'Criar senha e ativar', $link('redefinir=' . criar_token((string) $ex['id'], 'redefinir', 3600)), 'Crie sua senha para ativar a conta.'));
+            } elseif ($existente) {
                 // Mesma resposta de sempre (não revela se o e-mail já existe); o dono do e-mail é avisado.
                 enviar_email($email, 'Alguém tentou criar uma conta com o seu e-mail', email_html('Você já tem uma conta', '<p>Alguém tentou criar uma conta no Lepvi Finanças com este e-mail. Como você já tem conta, nada mudou.</p><p>Se foi você, é só entrar. Se esqueceu a senha, use "Esqueci minha senha".</p>', 'Abrir o Lepvi Finanças', $link('')));
             } else {
@@ -145,7 +152,7 @@ try {
             $s->execute([$email]);
             $u = $s->fetch() ?: null;
             if (!senha_confere($u, $senha)) { registrar_tentativa($kE); registrar_tentativa($kI); erro('E-mail ou senha incorretos.', 401); }
-            if (!$u['email_verificado']) erro('Confirme seu e-mail pelo link que enviamos antes de entrar.', 403);
+            if (!$u['email_verificado']) erro('Confirme seu e-mail pelo link que enviamos antes de entrar. O link venceu? Cadastre-se de novo com o mesmo e-mail que enviamos outro.', 403);
             // Verificação em dois passos: a sessão só abre depois do código (ticket assinado vale 5 minutos)
             if (totp_ativo($u)) resp(['passo2' => true, 'ticket' => assinar(['u' => $u['id'], 'a' => '2fa'], 300)]);
             if (password_needs_rehash($u['senha_hash'], defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_DEFAULT)) {
@@ -433,6 +440,12 @@ try {
             if (!$q->fetchColumn()) erro('Essa pessoa não está no seu espaço.', 404);
             db()->prepare('DELETE FROM membros WHERE usuario_id = ? AND dono_id = ?')->execute([$id, $u['id']]);
             resp(['ok' => true]);
+        }
+        case 'sessoes_encerrar': {
+            // "Sair dos outros aparelhos": encerra todas as sessões menos esta.
+            $d = db()->prepare('DELETE FROM sessoes WHERE usuario_id = ? AND hash <> ?');
+            $d->execute([$u['id'], hash_token((string) ($_COOKIE['lf_sessao'] ?? ''))]);
+            resp(['ok' => true, 'encerradas' => $d->rowCount()]);
         }
         case 'aceitar_termos': {
             // Novo aceite depois que os Termos ou a Política mudaram (fica registrado com versão e data).

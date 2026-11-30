@@ -183,6 +183,8 @@ function abrir_sessao(string $uid): void
     $t = token_aleatorio();
     db()->prepare('INSERT INTO sessoes (hash, usuario_id, expira_em, criado_em) VALUES (?,?,?,?)')
         ->execute([hash_token($t), $uid, agora() + SESSAO_DIAS * 86400, agora()]);
+    // Faxina de vez em quando: sessões e links vencidos não ficam guardados para sempre.
+    if (random_int(1, 20) === 1) { db()->prepare('DELETE FROM sessoes WHERE expira_em < ?')->execute([agora()]); db()->prepare('DELETE FROM tokens WHERE expira_em < ?')->execute([agora()]); }
     setcookie('lf_sessao', $t, ['expires' => agora() + SESSAO_DIAS * 86400, 'path' => '/', 'secure' => (bool) cfg()['cookie_seguro'], 'httponly' => true, 'samesite' => 'Lax']);
 }
 function fechar_cookie(): void

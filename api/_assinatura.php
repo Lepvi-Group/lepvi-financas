@@ -95,6 +95,21 @@ function assinatura_situacao(string $dono): array
         'assinou' => !empty($a['assinatura_id']) && !$a['cancelada'], 'cancelada' => (bool) $a['cancelada'], 'valor' => ASSINATURA_VALOR, 'bonus_dias' => ASSINATURA_BONUS_DIAS];
 }
 
+/* Pagamentos recebidos (mais recentes primeiro): histórico na tela e na cópia dos dados (LGPD). */
+function assinatura_pagamentos(string $dono, int $max = 24): array
+{
+    assinatura_tabelas();
+    $s = db()->prepare('SELECT valor, pago_em, estornado FROM assinatura_pagamentos WHERE usuario_id = ? ORDER BY pago_em DESC LIMIT ' . max(1, min(200, $max)));
+    $s->execute([$dono]);
+    return array_map(fn($p) => ['valor' => (float) $p['valor'], 'pago_em' => (int) $p['pago_em'], 'estornado' => (bool) $p['estornado']], $s->fetchAll());
+}
+function assinatura_exportar(string $dono): array
+{
+    $sit = assinatura_situacao($dono);
+    return ['isento' => $sit['isento'], 'acesso_ate' => $sit['acesso_ate'] ? date('c', $sit['acesso_ate']) : null, 'cancelada' => $sit['cancelada'],
+        'pagamentos' => array_map(fn($p) => ['valor' => $p['valor'], 'em' => date('c', $p['pago_em']), 'estornado' => $p['estornado']], assinatura_pagamentos($dono, 200))];
+}
+
 /* Gravar exige assinatura em dia (do dono do espaço: quem foi convidado usa a assinatura de quem convidou). 402 = pagamento necessário. */
 function exigir_assinatura(string $dono): void
 {

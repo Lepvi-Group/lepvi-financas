@@ -640,3 +640,39 @@ test('assinatura R$ 9,99 (Asaas): conta antiga isenta, conta nova só leitura, 1
     assert.strictEqual((await ir('dados', { versao: 1, conteudo: { dados: {} } })).status, 402);
   } finally { srv.kill(); mock.close(); }
 });
+
+test('segurança: conta nunca confirmada não fica com a senha de quem a criou (Google liga e invalida; novo cadastro manda link para criar senha)', async () => {
+  const guardado = cookie; cookie = '';
+  const ALVO = 'vitima@example.com';
+  assert.strictEqual((await chamar('cadastro', { email: ALVO, nome: 'Intruso', senha: 'senha-do-intruso-1', aceite: true })).status, 200);
+  // o dono do e-mail tenta se cadastrar: recebe link para criar a própria senha (e ativar)
+  assert.strictEqual((await chamar('cadastro', { email: ALVO, nome: 'Dono', senha: 'senha-do-dono-12', aceite: true })).status, 200);
+  assert.match(emails(), /Ative sua conta/);
+  const t = ultimoToken('redefinir');
+  assert.strictEqual((await chamar('redefinir', { token: t, senha: 'senha-do-dono-12' })).status, 200);
+  assert.strictEqual((await chamar('entrar', { email: ALVO, senha: 'senha-do-intruso-1' })).status, 401, 'senha do intruso não vale');
+  assert.strictEqual((await chamar('entrar', { email: ALVO, senha: 'senha-do-dono-12' })).status, 200);
+  // Google com e-mail verificado ligando a conta não confirmada: a senha antiga deixa de valer
+  const r = JSON.parse(execFileSync('php', ['-r', 'require "' + RAIZ + '/api/_oauth.php"; $u = novo_id(); db()->prepare("INSERT INTO usuarios (id, email, nome, senha_hash, email_verificado, avisos, aceite_versao, aceite_em, criado_em) VALUES (?,?,?,?,0,1,?,?,?)")->execute([$u, "alvo2@example.com", "X", gerar_hash("senha-do-intruso-2"), VERSAO_TERMOS, agora(), agora()]); $r = oauth_resolver("google", ["sub" => "g-alvo2", "email" => "alvo2@example.com", "email_verified" => true]); $q = db()->prepare("SELECT * FROM usuarios WHERE id = ?"); $q->execute([$u]); $x = $q->fetch(); echo json_encode(["acao" => $r["acao"] ?? null, "verificado" => (int) $x["email_verificado"], "senha_antiga" => password_verify("senha-do-intruso-2", $x["senha_hash"])]);'], { env: { ...process.env, LEPVI_FINANCAS_DSN: 'sqlite:' + path.join(DEV, 'financas.sqlite'), LEPVI_FINANCAS_ESTADO: DEV } }).toString());
+  assert.deepStrictEqual(r, { acao: 'login', verificado: 1, senha_antiga: false });
+  cookie = guardado;
+});
+test('sair dos outros aparelhos: conta as sessões e encerra todas menos a atual', async () => {
+  cookie = '';
+  const E = 'aparelhos@example.com', S = 'senha-aparelhos-1';
+  await chamar('cadastro', { email: E, nome: 'Bia', senha: S, aceite: true });
+  await chamar('verificar', { token: ultimoToken('verificar') });
+  await chamar('entrar', { email: E, senha: S }); const outro = cookie;
+  await chamar('entrar', { email: E, senha: S });
+  assert.strictEqual((await chamar('sessoes', null, { metodo: 'GET' })).json.ativas, 2);
+  const r = await chamar('sessoes_encerrar', {});
+  assert.strictEqual(r.json.encerradas, 1);
+  assert.strictEqual((await chamar('eu', null, { metodo: 'GET' })).status, 200, 'esta continua');
+  const atual = cookie; cookie = outro;
+  assert.strictEqual((await chamar('eu', null, { metodo: 'GET' })).status, 401, 'a outra caiu');
+  cookie = atual;
+  const ex = await fetch(BASE + '?a=exportar', { headers: { Cookie: cookie } });
+  const j = await ex.json();
+  assert.ok(j.assinatura && Array.isArray(j.assinatura.pagamentos), 'cópia dos dados traz a assinatura');
+  assert.ok(Array.isArray((await chamar('assinatura', null, { metodo: 'GET' })).json.pagamentos));
+});
