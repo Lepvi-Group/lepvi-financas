@@ -187,7 +187,7 @@
       <div class="auth">
         <div class="card auth-c"><h1>${titulo}</h1>${modo === 'entrar' ? '<p class="mut">Que bom ter você aqui. Entre para ver suas contas.</p>' : ''}${corpo}</div>
         <ul class="selos">${selos.map(([i, t, d]) => `<li>${i}<span><b>${t}</b><small>${d}</small></span></li>`).join('')}</ul>
-        <p class="mut auth-seg"><a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a> · <a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a></p>
+        <p class="mut auth-seg"><a href="controle-financeiro.html">Conheça o Lepvi Finanças</a> · <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a> · <a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a></p>
       </div></section>`;
   }
   async function enviarAuth(f) {
@@ -237,6 +237,7 @@
     if (oa === 'aceite') { try { V.pend = await api('oauth_pendente'); V.auth = 'oauth-aceite'; } catch (e) { V.msg = e.message; V.msgErro = true; } }
     else if (oa === '2fa') { V.auth = 'dois-passos'; V.ticket = ''; } /* Google/Microsoft confirmaram a pessoa; o ticket vem em cookie e o código do app é obrigatório */
     else if (oa && oa !== 'ok') { V.msg = MENS[oa] || MENS.erro; V.msgErro = true; }
+    if (!oa && q.get('cadastro')) { V.auth = 'cadastro'; history.replaceState(null, '', location.pathname); } /* vindo da página de apresentação: abre direto o cadastro */
     if (tv) { try { await api('verificar', { token: tv }); V.msg = 'E-mail confirmado! Agora é só entrar.'; } catch (e) { V.msg = e.message; } }
     if (tr) { V.auth = 'redefinir'; V.token = tr; }
     const cv = q.get('convite');

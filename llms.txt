@@ -27,6 +27,7 @@
 ## Links
 
 - App: https://financas.lepvi.com.br/
+- Apresentação (recursos, preço e perguntas): https://financas.lepvi.com.br/controle-financeiro.html
 - Política de Privacidade: https://financas.lepvi.com.br/privacidade.html
 - Termos de Uso: https://financas.lepvi.com.br/termos.html
 - Empresa responsável: https://lepvi.com.br/
