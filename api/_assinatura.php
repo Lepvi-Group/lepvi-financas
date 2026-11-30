@@ -84,12 +84,24 @@ function assinatura_linha(string $dono): array
     return $s->fetch() ?: ['usuario_id' => $dono, 'isento' => 0, 'acesso_ate' => 0, 'cliente_id' => null, 'assinatura_id' => null, 'cancelada' => 0];
 }
 
+/* Cortesia dada pela Larissa: e-mails em financas-dados/liberados.json ({"emails":["pessoa@exemplo.com"]}), FORA da pasta pública
+   (e-mail é dado pessoal: não vai para o repositório). Vale para a conta já existente ou criada depois; tirar o e-mail da lista volta a cobrar. */
+function assinatura_liberado(string $dono): bool
+{
+    $arq = rtrim((string) cfg()['estado'], '/') . '/liberados.json';
+    $j = is_file($arq) ? json_decode((string) @file_get_contents($arq), true) : null;
+    if (!is_array($j) || !is_array($j['emails'] ?? null)) return false;
+    $s = db()->prepare('SELECT email FROM usuarios WHERE id = ?'); $s->execute([$dono]);
+    $email = strtolower(trim((string) $s->fetchColumn()));
+    return $email !== '' && in_array($email, array_map(fn($e) => strtolower(trim((string) $e)), $j['emails']), true);
+}
+
 /* Situação para a tela: cobranca = a cobrança está ligada no servidor; ativa = pode gravar. */
 function assinatura_situacao(string $dono): array
 {
     $a = assinatura_linha($dono);
     $cobranca = asaas_config() !== null;
-    $isento = (bool) $a['isento'];
+    $isento = (bool) $a['isento'] || assinatura_liberado($dono);
     $ate = (int) $a['acesso_ate'];
     return ['cobranca' => $cobranca, 'ativa' => !$cobranca || $isento || $ate > agora(), 'isento' => $isento, 'acesso_ate' => $ate ?: null,
         'assinou' => !empty($a['assinatura_id']) && !$a['cancelada'], 'cancelada' => (bool) $a['cancelada'], 'valor' => ASSINATURA_VALOR, 'bonus_dias' => ASSINATURA_BONUS_DIAS];

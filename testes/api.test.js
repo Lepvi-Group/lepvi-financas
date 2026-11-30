@@ -589,6 +589,12 @@ test('assinatura R$ 9,99 (Asaas): conta antiga isenta, conta nova só leitura, 1
     await conta('pedro@example.com', true);
     const pedro = (await ir('assinatura', null, 'GET')).json;
     assert.deepStrictEqual([pedro.isento, pedro.ativa], [false, false], 'conta criada depois do início paga, mesmo existindo antes do 1º acesso à assinatura');
+    fs.writeFileSync(path.join(est, 'liberados.json'), JSON.stringify({ emails: [' Pedro@Example.com '] }));
+    const cortesia = (await ir('assinatura', null, 'GET')).json;
+    assert.deepStrictEqual([cortesia.isento, cortesia.ativa], [true, true], 'e-mail na lista de liberados usa de graça (sem diferença de maiúsculas)');
+    assert.strictEqual((await ir('assinar', { nome: 'Pedro', cpf: '52998224725' })).status, 409, 'conta liberada não precisa assinar');
+    fs.rmSync(path.join(est, 'liberados.json'));
+    assert.deepStrictEqual((await ir('assinatura', null, 'GET')).json.isento, false, 'tirou da lista: volta a cobrar');
     assert.strictEqual((await ir('eu', null, 'GET')).json.usuario.aceite_pendente, false, 'conta nova já nasce com a versão atual dos termos');
     await conta('nova@example.com');
     let s = (await ir('assinatura', null, 'GET')).json;
