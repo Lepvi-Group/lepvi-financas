@@ -672,7 +672,58 @@
   /* Segurança de dados que viram HTML/estilo (vêm de cópia de segurança, que pode ser de terceiros) */
   function corSegura(cor, padrao) { return /^#[0-9a-fA-F]{6}$/.test(String(cor || '')) ? String(cor) : padrao; }
   function iconeSeguro(icone) { return String(icone == null ? '' : icone).replace(/[<>&"'`\\]/g, '').slice(0, 8); }
-  const api = { corSegura, iconeSeguro, responder, bancoVisual, BANCOS, vincularSaldoBanco, ritmoOrcamento, decimoTerceiro, ferias, desempenho, acertarSaldoInicial, saldoAteDia, interpretarTexto, projecaoSaldo, gastosAnormais, reservaEmergencia, simularDividas, aReceber, dreMes, limiteMei, juntarDados, sobraPorDia, assinaturas, jurosCompostos, desafio52, contasDoMes, dividir, saldosDivisao, metaObjetivo, CATEGORIAS, catInfo, fluxoMes, sugerirCategoria, comparativo, maioresGastos, resumoPorTag, evolucao, orcamentoMes, arred, brl, mesDe, somaMes, hojeISO, faturaDe, resumoMes, faturas, aPagar, limiteUsado, saldoConta, lerOFX, lerCSV, textoArquivo, numeroBR, ehCartao, idCartao };
+
+  /* Fatura de cartão em PDF (Nubank, Itaú, Mercado Pago, Inter, C6, Bradesco…): recebe as LINHAS de texto já lidas do PDF e devolve as compras.
+     Linha de compra = data (05/11, 05/11/2026 ou "05 NOV") + descrição + valor no fim. "03/10", "Parcela 3 de 10" viram parcela. Pagamentos e totais ficam de fora. */
+
+  /* "LOJA X PARC 03/10", "Loja X 3/10", "Loja X Parcela 3 de 10" → { base: 'LOJA X', n: 3, de: 10 }. Sem parcela: null. */
+  function parcelaDaDescricao(desc) {
+    const t = String(desc || ''); const pm = t.match(/\b(?:parc(?:ela)?\.?\s*)?(\d{1,2})\s*(?:\/|de)\s*(\d{1,2})\b/i);
+    if (!pm) return null; const n = Number(pm[1]); const de = Number(pm[2]);
+    if (de < 2 || de > 60 || n < 1 || n > de) return null;
+    return { base: t.replace(pm[0], ' ').replace(/\s+/g, ' ').replace(/^[-–·\s]+|[-–·\s]+$/g, ''), n, de };
+  }
+  /* Lançamento que o usuário já tinha feito (ou deixado a pagar/receber) e que o banco acabou de confirmar: mesmo tipo, mesmo valor, mesma conta,
+     data até 3 dias de diferença e ainda não confirmado pelo banco. Evita lançar duas vezes e dá baixa sozinho ("Salário" previsto → recebido). */
+  function conciliar(lancs, novo) {
+    const t = new Date(novo.data + 'T12:00:00').getTime();
+    return (lancs || []).find((l) => l.tipo === novo.tipo && l.conta === novo.conta && Math.abs(Number(l.valor) - Number(novo.valor)) < 0.005
+      && !/Veio do banco/.test(l.nota || '') && !l.conciliado && Math.abs(new Date(l.data + 'T12:00:00').getTime() - t) <= 3 * 864e5) || null;
+  }
+
+  const MESES_ABREV = { jan: 1, fev: 2, mar: 3, abr: 4, mai: 5, jun: 6, jul: 7, ago: 8, set: 9, out: 10, nov: 11, dez: 12 };
+  function lerFaturaPDF(linhas, hoje = hojeISO()) {
+    const txt = linhas.join('\n');
+    const mv = txt.match(/vencimento[^\d\n]{0,30}(\d{2})\/(\d{2})\/(\d{4})/i) || txt.match(/vence[^\d\n]{0,20}(\d{2})\/(\d{2})\/(\d{4})/i);
+    const vencimento = mv ? `${mv[3]}-${mv[2]}-${mv[1]}` : undefined;
+    const ref = vencimento || hoje; const refAno = Number(ref.slice(0, 4)); const refMes = Number(ref.slice(5, 7));
+    const lista = [];
+    linhas.forEach((bruta) => {
+      let l = bruta.replace(/\s+/g, ' ').trim(); if (!l) return;
+      let dia; let mes; let ano;
+      let m = l.match(/^(\d{2})\/(\d{2})(?:\/(\d{2,4}))?\s+/);
+      if (m) { dia = Number(m[1]); mes = Number(m[2]); ano = m[3] ? (m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3])) : 0; }
+      else { m = l.match(/^(\d{1,2})\s+(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\.?\s+/i); if (m) { dia = Number(m[1]); mes = MESES_ABREV[m[2].toLowerCase()]; ano = 0; } }
+      if (!m || dia < 1 || dia > 31 || mes < 1 || mes > 12) return;
+      l = l.slice(m[0].length);
+      const v = l.match(/(-|−)?\s*(?:R\$\s*)?(-|−)?\s*(\d{1,3}(?:\.\d{3})*,\d{2})\s*(-|CR|C)?\s*$/);
+      if (!v) return;
+      const valor = numeroBR(v[3]); if (!valor) return;
+      let desc = l.slice(0, v.index).replace(/\b(R\$|US\$)\s*$/i, '').trim();
+      const pd = parcelaDaDescricao(desc); const parcela = pd ? { n: pd.n, de: pd.de } : undefined; if (pd) desc = pd.base;
+      desc = desc.replace(/\s+/g, ' ').replace(/^[-–·\s]+|[-–·\s]+$/g, '');
+      if (!/[a-zà-ú]{2}/i.test(desc)) return;
+      if (/pagamento|pgto|pag\.? fatura|saldo (anterior|restante)|total d[ae]|^total\b|fatura anterior|limite (total|dispon)/i.test(desc)) return;
+      const credito = !!(v[1] || v[2] || /^(-|CR)$/i.test(v[4] || '')) || /estorno|cr[eé]dito de|devolu[cç][aã]o/i.test(desc);
+      if (!ano) ano = mes > refMes + 1 ? refAno - 1 : refAno;
+      const data = `${ano}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+      lista.push({ data, desc: desc.slice(0, 80), valor: Math.abs(valor), tipo: credito ? 'receita' : 'despesa', ...(parcela ? { parcela } : {}) });
+    });
+    lista.cartao = true; lista.vencimento = vencimento;
+    return lista;
+  }
+
+  const api = { parcelaDaDescricao, conciliar, lerFaturaPDF, corSegura, iconeSeguro, responder, bancoVisual, BANCOS, vincularSaldoBanco, ritmoOrcamento, decimoTerceiro, ferias, desempenho, acertarSaldoInicial, saldoAteDia, interpretarTexto, projecaoSaldo, gastosAnormais, reservaEmergencia, simularDividas, aReceber, dreMes, limiteMei, juntarDados, sobraPorDia, assinaturas, jurosCompostos, desafio52, contasDoMes, dividir, saldosDivisao, metaObjetivo, CATEGORIAS, catInfo, fluxoMes, sugerirCategoria, comparativo, maioresGastos, resumoPorTag, evolucao, orcamentoMes, arred, brl, mesDe, somaMes, hojeISO, faturaDe, resumoMes, faturas, aPagar, limiteUsado, saldoConta, lerOFX, lerCSV, textoArquivo, numeroBR, ehCartao, idCartao };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Fin = api;
 })(typeof window !== 'undefined' ? window : globalThis);

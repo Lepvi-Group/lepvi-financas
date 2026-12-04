@@ -353,3 +353,21 @@ test('arquivo em Windows-1252 (Itaú, BB) chega com acento certo', () => {
   assert.strictEqual(F.lerCSV(F.textoArquivo(semCabecalho))[0].desc, 'Padaria Céu');
   assert.strictEqual(F.textoArquivo(Buffer.from('﻿data;descricao;valor', 'utf8')), 'data;descricao;valor');
 });
+
+
+test('fatura em PDF: lê compras, parcelas, vencimento e ignora pagamento e total', () => {
+  const r = F.lerFaturaPDF(['Vencimento 14/12/2026', '05/11 MERCADO LIVRE 03/10 125,90', '10 NOV Uber *Trip 23,50', '12/11 PAGAMENTO RECEBIDO -500,00', 'Total da fatura 149,40', '20/11 Loja XYZ Parcela 2 de 6 R$ 99,90', '15/11 ESTORNO LOJA 30,00']);
+  assert.equal(r.vencimento, '2026-12-14'); assert.equal(r.cartao, true);
+  assert.deepEqual(r.map((x) => x.desc), ['MERCADO LIVRE', 'Uber *Trip', 'Loja XYZ', 'ESTORNO LOJA']);
+  assert.deepEqual(r[0].parcela, { n: 3, de: 10 }); assert.equal(r[0].valor, 125.9); assert.equal(r[0].data, '2026-11-05');
+  assert.equal(r[3].tipo, 'receita'); assert.equal(r[1].parcela, undefined);
+});
+test('parcela na descrição e conciliação com o que já estava lançado', () => {
+  assert.deepEqual(F.parcelaDaDescricao('SHOP X PARC 03/10'), { base: 'SHOP X', n: 3, de: 10 });
+  assert.equal(F.parcelaDaDescricao('Compra 13/12'), null);
+  assert.equal(F.parcelaDaDescricao('Padaria'), null);
+  const prev = [{ id: 'a', tipo: 'receita', conta: 'banco', valor: 5000, data: '2026-12-05', nota: '', pago: false }];
+  assert.equal(F.conciliar(prev, { tipo: 'receita', conta: 'banco', valor: 5000, data: '2026-12-06' }).id, 'a');
+  assert.equal(F.conciliar(prev, { tipo: 'receita', conta: 'banco', valor: 5000, data: '2026-12-20' }), null);
+  assert.equal(F.conciliar(prev, { tipo: 'despesa', conta: 'banco', valor: 5000, data: '2026-12-05' }), null);
+});
