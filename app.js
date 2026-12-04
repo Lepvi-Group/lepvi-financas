@@ -764,7 +764,7 @@
     if (!series.length) return '<div class="card vazio"><span class="emoji">🔁</span><p>Aqui aparecem as contas que se repetem, como aluguel, internet e assinaturas. Ao lançar, abra "Mais opções" e escolha "Fixo todo mês" ou "Parcelado".</p><button class="btn" type="button" data-acao="novo">Novo lançamento</button></div>';
     return `<p class="mut">Suas contas fixas do dia a dia (internet, água, luz, aluguel) e as compras parceladas. Para ver o que vence em cada mês, use a aba <b>A pagar</b>. Ao encerrar uma conta, só os meses ainda não pagos são removidos.</p><div class="card linhas">${series.map((x) => {
       const info = catInfo(x.prox.categoria, x.prox.tipo); const parc = x.prox.modoSerie === 'parcelado';
-      return `<div class="linha serie-lin"><span class="l-ic" style="background:${info.cor}22">${info.icone}</span><span class="l-t"><b>${esc(x.base)}</b><small>${parc ? 'Parcelado' : 'Conta fixa · ' + ROT_FREQ[x.prox.freq || 'mes']} · <span class="num">${m(x.prox.valor)}</span></small><small class="serie-fim">${!x.futuros.length ? 'Terminou' : parc ? `<b>Faltam ${x.futuros.length}</b> · próximo ${DATA_CURTA(x.prox.data)} · <b>termina em ${esc(MES_ANO(x.itens[x.itens.length - 1].data))}</b>` : `Sem data para acabar · próximo ${DATA_CURTA(x.prox.data)}`}</small>${parc ? progressoSerie(x.itens, hoje) : ''}</span><span class="serie-bt"><button class="btn mini sec" type="button" data-acao="editar" data-id="${x.prox.id}">Editar</button>${x.futuros.length ? `<button class="btn mini sec" type="button" data-acao="encerrar-serie" data-id="${x.prox.serie}">Encerrar</button>` : ''}</span></div>`;
+      return `<div class="linha serie-lin"><span class="l-ic" style="background:${info.cor}22">${F.iconeDoNome(x.base, info.icone)}</span><span class="l-t"><b>${esc(x.base)}</b><small>${parc ? 'Parcelado' : 'Conta fixa · ' + ROT_FREQ[x.prox.freq || 'mes']} · <span class="num">${m(x.prox.valor)}</span></small><small class="serie-fim">${!x.futuros.length ? 'Terminou' : parc ? `<b>Faltam ${x.futuros.length}</b> · próximo ${DATA_CURTA(x.prox.data)} · <b>termina em ${esc(MES_ANO(x.itens[x.itens.length - 1].data))}</b>` : `Sem data para acabar · próximo ${DATA_CURTA(x.prox.data)}`}</small>${parc ? progressoSerie(x.itens, hoje) : ''}</span><span class="serie-bt"><button class="btn mini sec" type="button" data-acao="editar" data-id="${x.prox.id}">Editar</button>${x.futuros.length ? `<button class="btn mini sec" type="button" data-acao="encerrar-serie" data-id="${x.prox.serie}">Encerrar</button>` : ''}</span></div>`;
     }).join('')}</div>`;
   }
   function telaLancs() {
@@ -1676,8 +1676,8 @@
   /* ---------- ferramentas (como Mobills e Organizze) ---------- */
   function formAssinaturas() {
     const a = F.assinaturas(D().lancs); const mes = a.reduce((t, x) => t + x.valor, 0);
-    abrir('Assinaturas', a.length ? `<p class="mut">O app achou ${a.length} ${a.length === 1 ? 'cobrança' : 'cobranças'} que se repetem todo mês. Somam <b class="num">${m(F.arred(mes))}</b> por mês, ou <b class="num">${m(F.arred(mes * 12))}</b> por ano. Vale rever se você ainda usa todas.</p>
-      <ul class="lista">${a.map((x) => { const c = F.catInfo(x.categoria, 'despesa'); return `<li><div class="item"><span class="ic" style="background:${c.cor}22" aria-hidden="true">${c.icone}</span><span class="txt"><strong>${esc(x.desc)}</strong><span>${x.meses} meses · ${m(x.porAno)} por ano</span></span><b class="val num">${m(x.valor)}</b></div></li>`; }).join('')}</ul>`
+    abrir('Assinaturas', a.length ? `<p class="mut">A plataforma achou ${a.length} ${a.length === 1 ? 'cobrança' : 'cobranças'} que se repetem todo mês. Somam <b class="num">${m(F.arred(mes))}</b> por mês, ou <b class="num">${m(F.arred(mes * 12))}</b> por ano. Vale rever se você ainda usa todas.</p>
+      <ul class="lista">${a.map((x) => { const c = F.catInfo(x.categoria, 'despesa'); return `<li><div class="item"><span class="ic" style="background:${c.cor}22" aria-hidden="true">${F.iconeDoNome(x.desc, c.icone)}</span><span class="txt"><strong>${esc(x.desc)}</strong><span>${x.meses} meses · ${m(x.porAno)} por ano</span></span><b class="val num">${m(x.valor)}</b></div></li>`; }).join('')}</ul>`
       : '<p class="mut">Ainda não achei cobranças mensais repetidas. Elas aparecem aqui depois de três meses com o mesmo nome e valor parecido.</p>', null);
   }
   function formSimulador() {
@@ -1908,7 +1908,7 @@
   /* PDF da fatura: lê o texto no próprio aparelho (pdf.js, carregado só quando preciso). Nada do arquivo sai do navegador. */
   function carregarPdfJs() {
     if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
-    return new Promise((ok, erro) => { const t = document.createElement('script'); t.src = 'vendor/pdfjs/pdf.min.js?v=85'; t.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js?v=85'; ok(window.pdfjsLib); }; t.onerror = erro; document.head.appendChild(t); });
+    return new Promise((ok, erro) => { const t = document.createElement('script'); t.src = 'vendor/pdfjs/pdf.min.js?v=86'; t.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js?v=86'; ok(window.pdfjsLib); }; t.onerror = erro; document.head.appendChild(t); });
   }
   async function lerPDF(bytes) {
     const lib = await carregarPdfJs(); const pdf = await lib.getDocument({ data: new Uint8Array(bytes), isEvalSupported: false }).promise; const linhas = [];

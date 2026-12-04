@@ -691,6 +691,11 @@
       && !/Veio do banco/.test(l.nota || '') && !l.conciliado && Math.abs(new Date(l.data + 'T12:00:00').getTime() - t) <= 3 * 864e5) || null;
   }
 
+
+  /* Ícone pelo nome da conta (Luz, Água, Netflix…), para cada uma ter o seu; sem palavra conhecida, usa o da categoria. */
+  const ICONES_NOME = [[/\b(luz|energia|enel|cemig|cpfl|light)\b/, '💡'], [/\b(agua|saneamento|sabesp|copasa|sanepar)\b/, '💧'], [/\b(internet|fibra|wi-?fi|vivo|claro|tim|oi)\b/, '📶'], [/\b(gas|comgas)\b/, '🔥'], [/\b(claude|chatgpt|openai|gemini|copilot|midjourney)\b/, '🤖'], [/\b(netflix|prime video|disney|max|hbo|globoplay|youtube)\b/, '🎬'], [/\b(spotify|deezer|apple music)\b/, '🎧'], [/\b(iphone|celular|samsung|motorola|xiaomi|smartphone)\b/, '📱'], [/\b(sofa|movel|moveis|casa decor|decor|colchao|geladeira|fogao)\b/, '🛋️'], [/\b(vidro|vidrominas|vidracaria)\b/, '🪟'], [/\b(aluguel|condominio|iptu)\b/, '🏠'], [/\b(academia|smartfit|gym)\b/, '🏋️'], [/\b(escola|faculdade|curso|mensalidade)\b/, '🎓'], [/\b(plano de saude|unimed|amil|hapvida|seguro)\b/, '🩺'], [/\b(telefone|celular plano)\b/, '📞'], [/\b(carro|veiculo|financiamento|ipva)\b/, '🚗'], [/\b(cartao|luiza|magalu|magazine)\b/, '💳']];
+  function iconeDoNome(desc, padrao) { const n = normalizar(desc); const x = ICONES_NOME.find(([re]) => re.test(n)); return x ? x[1] : padrao; }
+
   const MESES_ABREV = { jan: 1, fev: 2, mar: 3, abr: 4, mai: 5, jun: 6, jul: 7, ago: 8, set: 9, out: 10, nov: 11, dez: 12 };
   function lerFaturaPDF(linhas, hoje = hojeISO()) {
     const txt = linhas.join('\n');
@@ -723,7 +728,7 @@
     return lista;
   }
 
-  const api = { parcelaDaDescricao, conciliar, lerFaturaPDF, corSegura, iconeSeguro, responder, bancoVisual, BANCOS, vincularSaldoBanco, ritmoOrcamento, decimoTerceiro, ferias, desempenho, acertarSaldoInicial, saldoAteDia, interpretarTexto, projecaoSaldo, gastosAnormais, reservaEmergencia, simularDividas, aReceber, dreMes, limiteMei, juntarDados, sobraPorDia, assinaturas, jurosCompostos, desafio52, contasDoMes, dividir, saldosDivisao, metaObjetivo, CATEGORIAS, catInfo, fluxoMes, sugerirCategoria, comparativo, maioresGastos, resumoPorTag, evolucao, orcamentoMes, arred, brl, mesDe, somaMes, hojeISO, faturaDe, resumoMes, faturas, aPagar, limiteUsado, saldoConta, lerOFX, lerCSV, textoArquivo, numeroBR, ehCartao, idCartao };
+  const api = { iconeDoNome, parcelaDaDescricao, conciliar, lerFaturaPDF, corSegura, iconeSeguro, responder, bancoVisual, BANCOS, vincularSaldoBanco, ritmoOrcamento, decimoTerceiro, ferias, desempenho, acertarSaldoInicial, saldoAteDia, interpretarTexto, projecaoSaldo, gastosAnormais, reservaEmergencia, simularDividas, aReceber, dreMes, limiteMei, juntarDados, sobraPorDia, assinaturas, jurosCompostos, desafio52, contasDoMes, dividir, saldosDivisao, metaObjetivo, CATEGORIAS, catInfo, fluxoMes, sugerirCategoria, comparativo, maioresGastos, resumoPorTag, evolucao, orcamentoMes, arred, brl, mesDe, somaMes, hojeISO, faturaDe, resumoMes, faturas, aPagar, limiteUsado, saldoConta, lerOFX, lerCSV, textoArquivo, numeroBR, ehCartao, idCartao };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Fin = api;
 })(typeof window !== 'undefined' ? window : globalThis);
