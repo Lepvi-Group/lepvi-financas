@@ -845,13 +845,13 @@
     if (!series.length) return '<div class="card vazio"><span class="emoji">🔁</span><p>Aqui aparecem as contas que se repetem, como aluguel, internet e assinaturas. Ao lançar, abra "Mais opções" e escolha "Fixo todo mês" ou "Parcelado".</p><button class="btn" type="button" data-acao="novo">Novo lançamento</button></div>';
     const linha = (x) => {
       const info = catInfo(x.prox.categoria, x.prox.tipo); const parc = x.prox.modoSerie === 'parcelado'; const fim = !x.futuros.length;
-      const quando = fim ? 'Terminou' : parc ? `Faltam <b>${x.futuros.length}</b> ${x.futuros.length === 1 ? 'parcela' : 'parcelas'} · próxima em <b>${DATA_CURTA(x.prox.data)}</b> · termina em ${esc(MES_ANO(x.itens[x.itens.length - 1].data))}` : `Próxima em <b>${DATA_CURTA(x.prox.data)}</b> · sem data para acabar`;
+      const quando = fim ? 'Terminou' : parc ? `Faltam <b>${x.futuros.length}</b> ${x.futuros.length === 1 ? 'parcela' : 'parcelas'} · próxima em <b>${DATA_CURTA(x.prox.data)}</b> · termina em ${esc(MES_ANO(x.itens[x.itens.length - 1].data))}` : `Próxima em <b>${DATA_CURTA(x.prox.data)}</b> · lançada até <b>${esc(MES_ANO(x.itens[x.itens.length - 1].data))}</b> (${x.futuros.length} ${x.futuros.length === 1 ? 'mês' : 'meses'})`;
       return `<div class="linha serie-lin${fim ? ' acabou' : ''}"><span class="l-ic" style="background:${info.cor}22">${F.iconeDoNome(x.base, info.icone)}</span><span class="l-t"><span class="serie-topo"><b>${esc(x.base)}</b><span class="num serie-val">${m(x.prox.valor)}</span></span><small class="serie-tipo">${parc ? 'Compra parcelada' : 'Conta fixa · ' + ROT_FREQ[x.prox.freq || 'mes']}${x.prox.auto ? ' · <span class="selo auto">Desconta sozinho</span>' : ''}</small><small class="serie-fim">${quando}</small>${parc ? progressoSerie(x.itens, hoje) : ''}</span><span class="serie-bt"><button class="btn mini sec" type="button" data-acao="editar" data-id="${x.prox.id}">Editar</button>${fim ? '' : `<button class="link" type="button" data-acao="encerrar-serie" data-id="${x.prox.serie}">Encerrar</button>`}<button class="link perigo" type="button" data-acao="excluir-serie" data-id="${x.prox.serie}">Excluir</button></span></div>`;
     };
     const ativas = series.filter((x) => x.futuros.length); const acabadas = series.filter((x) => !x.futuros.length);
     const fixas = ativas.filter((x) => x.prox.modoSerie !== 'parcelado'); const parcs = ativas.filter((x) => x.prox.modoSerie === 'parcelado');
     const grupo = (t, ajuda, arr) => (arr.length ? `<h2 class="secao">${t} <small class="mut">· ${arr.length}</small></h2>${ajuda ? `<p class="mut">${ajuda}</p>` : ''}<div class="card linhas">${arr.map(linha).join('')}</div>` : '');
-    return `<p class="mut">Contas que se repetem. Para ver o que vence em cada mês, use a aba <b>A pagar</b>. Ao encerrar, só os meses ainda não pagos são removidos.</p>${grupo('Contas fixas', 'Todo mês, sem data para acabar.', fixas)}${grupo('Compras parceladas', 'Acabam sozinhas na última parcela.', parcs)}${acabadas.length ? `<details class="acabadas"><summary>Já terminaram (${acabadas.length})</summary><div class="card linhas">${acabadas.map(linha).join('')}</div></details>` : ''}`;
+    return `<p class="mut">Contas que se repetem. Para ver o que vence em cada mês, use a aba <b>A pagar</b>. Ao encerrar, só os meses ainda não pagos são removidos.</p>${grupo('Contas fixas', 'Todo mês. Em Editar, "Quantas faltam" muda até quando vai. Se for compra parcelada, troque para "Compra parcelada".', fixas)}${grupo('Compras parceladas', 'Acabam sozinhas na última parcela.', parcs)}${acabadas.length ? `<details class="acabadas"><summary>Já terminaram (${acabadas.length})</summary><div class="card linhas">${acabadas.map(linha).join('')}</div></details>` : ''}`;
   }
   function telaLancs() {
     const d = D();
@@ -1394,6 +1394,7 @@
       ${base.serie ? (() => {
         const todos = d.lancs.filter((x) => x.serie === base.serie).sort((a, b) => a.data.localeCompare(b.data)); const aPartir = todos.filter((x) => x.data >= base.data);
         return `<div class="serie-aviso"><b>Este lançamento se repete.</b><p class="serie-res" id="serie-res" aria-live="polite"></p>${linhaTempo(todos, base.id, F.hojeISO())}
+          ${campo('Esta conta é', radios('modoSerie', [['fixo', 'Conta fixa (todo mês)'], ['parcelado', 'Compra parcelada (acaba na última parcela)']], base.modoSerie === 'parcelado' ? 'parcelado' : 'fixo'))}
           ${campo('Quantas faltam, contando este', `<input name="restam" type="number" min="1" max="120" inputmode="numeric" value="${aPartir.length}" data-orig="${aPartir.length}"><small class="mut">Mude aqui se a conta termina antes (ou depois) do previsto. As que sobrarem além do número são apagadas.</small>`)}
           ${campo('Aplicar as outras mudanças a', radios('aplicar', [['este', 'Só este'], ['proximos', 'Este e os próximos'], ['todos', 'Todos da série']], 'este'))}</div>`;
       })() : ''}
@@ -1431,6 +1432,12 @@
         const restamOrig = (dlg.querySelector('[name=restam]') || { dataset: {} }).dataset.orig; const restamNovo = base.serie && fd.get('restam') && fd.get('restam') !== restamOrig ? Math.max(1, Math.min(120, parseInt(fd.get('restam'), 10) || 1)) : 0;
         afetados.forEach((x) => { const sufixo = (String(x.desc).match(/ \(\d+\/\d+\)$/) || [''])[0]; const eu = x === alvo; Object.assign(x, { ...reg, valor, desc: semSufixo(reg.desc) + sufixo, data: eu ? reg.data : x.data, pago: eu ? reg.pago : x.pago }); x.divisao = F.dividir(nomes, x.valor, x.divisao); });
         if (restamNovo) ajustarSerie(alvo, restamNovo, semSufixo);
+        const modoNovo = base.serie ? fd.get('modoSerie') : null;
+        if (modoNovo && modoNovo !== (base.modoSerie || 'fixo')) {
+          const todos = d.lancs.filter((x) => x.serie === base.serie); todos.forEach((x) => { x.modoSerie = modoNovo; });
+          if (modoNovo === 'parcelado') ajustarSerie(alvo, d.lancs.filter((x) => x.serie === base.serie && x.data >= alvo.data).length, semSufixo);
+          else todos.forEach((x) => { x.desc = semSufixo(x.desc); });
+        }
       }
       V.mes = F.mesDe(reg.data); salvar(); render(); aviso('Lançamento salvo.');
     }, (f) => {
