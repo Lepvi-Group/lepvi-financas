@@ -103,3 +103,4 @@ Bases e repositórios de referência da Larissa: consulte a seção "Repositóri
 - v129 (05/12/2026): Lançamentos sem a linha duplicada de pagamento de fatura e sem o link do extrato; títulos 'Falta pagar' / 'Já paguei'; ao pagar uma parcela dá para quitar a dívida toda; Recorrentes com datas na mesma linha.
 - v130 (05/12/2026): Relatórios no mesmo critério da Visão do mês (fatura conta uma vez; `resumoLeigo`), textos simples, sem DRE; Recorrentes ganha botão Excluir (apaga a série inteira).
 - v131 (05/12/2026): Recorrentes mostra até quando a conta está lançada (não diz mais 'sem data para acabar'); em Editar dá para trocar 'Conta fixa' ↔ 'Compra parcelada' na série inteira.
+- v132 (05/12/2026): Recorrentes com filtro Todas / Fixas (todo mês) / Vão acabar (parceladas).

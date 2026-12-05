@@ -43,7 +43,7 @@
   const S = norm({ perfil: 'pessoal', dados: {} }); // dados financeiros: só em memória e no servidor (nunca no aparelho)
   const USER = { logado: false, info: null };
   try { const p = JSON.parse(localStorage.getItem(PREFS)); if (p) { S.texto = p.texto; S.escala = p.escala; S.tema = p.tema; S.semMovimento = p.semMovimento; S.destacar = p.destacar; S.contraste = p.contraste; S.oculto = p.oculto; S.ordem = p.ordem; S.saldoDiario = p.saldoDiario; S.sugestoes = p.sugestoes; S.dispensados = Array.isArray(p.dispensados) ? p.dispensados : []; } } catch (e) { /* sem preferências guardadas */ }
-  const V = { sel: null, tela: 'inicio', mes: F.mesDe(F.hojeISO()), filtro: 'todos', sub: 'todos', q: '', plano: 'orc', reltipo: 'despesa', cartao: null, fmes: null, auth: 'entrar', token: '', msg: '' };
+  const V = { sel: null, tela: 'inicio', mes: F.mesDe(F.hojeISO()), filtro: 'todos', sub: 'todos', q: '', plano: 'orc', reltipo: 'despesa', recfiltro: 'todas', cartao: null, fmes: null, auth: 'entrar', token: '', msg: '' };
   const D = () => S.dados[S.perfil];
 
   /* ---------- servidor: conta, sessão e dados ---------- */
@@ -851,7 +851,8 @@
     const ativas = series.filter((x) => x.futuros.length); const acabadas = series.filter((x) => !x.futuros.length);
     const fixas = ativas.filter((x) => x.prox.modoSerie !== 'parcelado'); const parcs = ativas.filter((x) => x.prox.modoSerie === 'parcelado');
     const grupo = (t, ajuda, arr) => (arr.length ? `<h2 class="secao">${t} <small class="mut">· ${arr.length}</small></h2>${ajuda ? `<p class="mut">${ajuda}</p>` : ''}<div class="card linhas">${arr.map(linha).join('')}</div>` : '');
-    return `<p class="mut">Contas que se repetem. Para ver o que vence em cada mês, use a aba <b>A pagar</b>. Ao encerrar, só os meses ainda não pagos são removidos.</p>${grupo('Contas fixas', 'Todo mês. Em Editar, "Quantas faltam" muda até quando vai. Se for compra parcelada, troque para "Compra parcelada".', fixas)}${grupo('Compras parceladas', 'Acabam sozinhas na última parcela.', parcs)}${acabadas.length ? `<details class="acabadas"><summary>Já terminaram (${acabadas.length})</summary><div class="card linhas">${acabadas.map(linha).join('')}</div></details>` : ''}`;
+    const chipsRec = `<div class="chips">${[['todas', 'Todas'], ['fixas', 'Fixas (todo mês)'], ['acabam', 'Vão acabar (parceladas)']].map(([v, t]) => `<button type="button" data-acao="recfiltro" data-v="${v}" aria-pressed="${V.recfiltro === v}">${t}</button>`).join('')}</div>`;
+    return `<p class="mut">Contas que se repetem. Para ver o que vence em cada mês, use a aba <b>A pagar</b>. Ao encerrar, só os meses ainda não pagos são removidos.</p>${chipsRec}${V.recfiltro === 'acabam' ? '' : grupo('Contas fixas', 'Todo mês. Em Editar, "Quantas faltam" muda até quando vai. Se for compra parcelada, troque para "Compra parcelada".', fixas)}${V.recfiltro === 'fixas' ? '' : grupo('Compras parceladas', 'Acabam sozinhas na última parcela.', parcs)}${acabadas.length && V.recfiltro !== 'fixas' ? `<details class="acabadas"><summary>Já terminaram (${acabadas.length})</summary><div class="card linhas">${acabadas.map(linha).join('')}</div></details>` : ''}`;
   }
   function telaLancs() {
     const d = D();
@@ -2375,6 +2376,7 @@
       sub: () => { V.sub = t.dataset.v; render(); },
       plano: () => { V.plano = t.dataset.v; render(); },
       reltipo: () => { V.reltipo = t.dataset.v; render(); },
+      recfiltro: () => { V.recfiltro = t.dataset.v; render(); },
       'menu-novo': () => menuNovo(),
       novo: () => formLanc({}, 'despesa'),
       'novo-boleto': () => formLanc({ boleto: true, pago: false, tipo: 'despesa' }, 'despesa'),
