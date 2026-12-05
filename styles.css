@@ -1120,3 +1120,4 @@ html[data-esquema="escuro"]:not([data-contraste="alto"]) .selo.auto { background
 /* v129: Recorrentes — datas em negrito ficam na mesma linha do texto */
 .linha .l-t .serie-fim b, .linha .l-t .serie-tipo b { display: inline; font-weight: 700; font-size: inherit; }
 .serie-topo b { display: block; }
+.link.perigo { color: var(--vermelho); }
