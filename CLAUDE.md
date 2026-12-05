@@ -80,3 +80,4 @@ Bases e repositórios de referência da Larissa: consulte a seção "Repositóri
 - v108 (05/12/2026): ícones refeitos em canvas (os PNG da v107 saíram cortados); URL com ?v para o celular buscar de novo.
 - v109 (05/12/2026): ícone do aplicativo com gorro de Natal (scripts/icones.js; DEPOIS DAS FESTAS apagar o bloco do gorro, rodar de novo e subir a versão ?v dos ícones).
 - v109: o aplicativo procura versão nova ao voltar para a tela e recarrega sozinho (fora de formulário e sem salvamento pendente).
+- v110 (05/12/2026): celular — listas e janelas com `grid-template-columns: minmax(0,1fr)`: lançamento com texto longo alargava a página inteira e a janela de Notificações saía da tela. Varredura mobile (390px, dados de exemplo): sem estouro de largura nas telas e janelas.

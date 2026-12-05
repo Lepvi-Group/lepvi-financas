@@ -1061,3 +1061,11 @@ button.item.marcar { width: 100%; text-align: left; }
 .cdet { margin: 18px 0 10px; padding-left: 12px; border-left: 6px solid var(--cor); font-size: 21px; font-weight: 600; }
 .cdet span { color: var(--suave); font-weight: 500; }
 @media (max-width: 899px) { .cc-topo > .cc-col:last-child { order: -1; } }
+
+/* telas em janela: a coluna nunca passa da largura do aparelho (títulos longos quebram em vez de empurrar para fora) */
+dialog form { grid-template-columns: minmax(0, 1fr); }
+dialog .item .txt strong { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+
+/* listas no celular: a coluna não passa da tela (antes lançamentos com texto longo alargavam a página inteira) */
+.lista { grid-template-columns: minmax(0, 1fr); }
+.lista > li { min-width: 0; }
