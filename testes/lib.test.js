@@ -401,3 +401,9 @@ test('parcela importada renumerada pela edição volta ao número do PDF', () =>
   const ok = { modoSerie: 'parcelado', n: 6, de: 9, desc: 'X (6/9)', ref: 'pdf|a|1|X|4/9|1' };
   assert.strictEqual(F.restaurarParcela(ok).n, 6);
 });
+
+test('limite disponível considera o ajuste informado pelo banco', () => {
+  const c = { id: 'x', limite: 5100, ajuste: 225.12 };
+  const l = [{ tipo: 'despesa', conta: 'c:x', valor: 1849.64, pago: false }];
+  assert.strictEqual(F.disponivel(l, c), 3475.48);
+});

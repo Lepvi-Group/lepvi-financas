@@ -135,6 +135,9 @@
     return arred(lancs.filter((l) => ehCartao(l) && idCartao(l) === cartaoId && l.tipo === 'despesa' && !l.pago).reduce((s, l) => s + l.valor, 0));
   }
 
+  /* Limite livre. O banco libera limite por regras dele; se a pessoa informar o número do banco, a diferença fica em "ajuste". */
+  const disponivel = (lancs, c) => arred((Number(c.limite) || 0) - limiteUsado(lancs, c.id) + (Number(c.ajuste) || 0));
+
   /* Saldo de uma conta: saldo inicial + receitas pagas - despesas pagas (fora de cartão). */
   /* Saldo inicial que faz a conta do app bater com o saldo real do banco (o que já foi lançado continua valendo). */
   function acertarSaldoInicial(lancs, conta, saldoBanco) {
@@ -752,7 +755,7 @@
     return l;
   }
 
-  const api = { restaurarParcela, iconeDoNome, parcelaDaDescricao, conciliar, lerFaturaPDF, corSegura, iconeSeguro, responder, bancoVisual, BANCOS, vincularSaldoBanco, ritmoOrcamento, decimoTerceiro, ferias, desempenho, acertarSaldoInicial, saldoAteDia, interpretarTexto, projecaoSaldo, gastosAnormais, reservaEmergencia, simularDividas, aReceber, dreMes, limiteMei, juntarDados, sobraPorDia, assinaturas, jurosCompostos, desafio52, contasDoMes, dividir, saldosDivisao, metaObjetivo, CATEGORIAS, catInfo, fluxoMes, sugerirCategoria, comparativo, maioresGastos, resumoPorTag, evolucao, orcamentoMes, arred, brl, mesDe, somaMes, hojeISO, faturaDe, resumoMes, faturas, aPagar, limiteUsado, saldoConta, lerOFX, lerCSV, textoArquivo, numeroBR, ehCartao, idCartao };
+  const api = { disponivel, restaurarParcela, iconeDoNome, parcelaDaDescricao, conciliar, lerFaturaPDF, corSegura, iconeSeguro, responder, bancoVisual, BANCOS, vincularSaldoBanco, ritmoOrcamento, decimoTerceiro, ferias, desempenho, acertarSaldoInicial, saldoAteDia, interpretarTexto, projecaoSaldo, gastosAnormais, reservaEmergencia, simularDividas, aReceber, dreMes, limiteMei, juntarDados, sobraPorDia, assinaturas, jurosCompostos, desafio52, contasDoMes, dividir, saldosDivisao, metaObjetivo, CATEGORIAS, catInfo, fluxoMes, sugerirCategoria, comparativo, maioresGastos, resumoPorTag, evolucao, orcamentoMes, arred, brl, mesDe, somaMes, hojeISO, faturaDe, resumoMes, faturas, aPagar, limiteUsado, saldoConta, lerOFX, lerCSV, textoArquivo, numeroBR, ehCartao, idCartao };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Fin = api;
 })(typeof window !== 'undefined' ? window : globalThis);
