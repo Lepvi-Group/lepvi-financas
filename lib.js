@@ -721,10 +721,20 @@
     const out = [];
     for (let i = 0; i < linhas.length; i++) {
       const l = String(linhas[i]).replace(/\s+/g, ' ').trim(); const prox = String(linhas[i + 1] || '').replace(/\s+/g, ' ').trim();
+      /* leitura de imagem às vezes devolve o nome numa linha e "17 NOV R$ 238,66" na seguinte (a parcela vem depois): refaz a linha da compra */
+      const so = l.match(/^(\d{1,2}\s+(?:jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\.?|\d{2}\/\d{2})\s+([-−]?R\$\s*\d{1,3}(?:\.\d{3})*,\d{2})\s*\S?$/i);
+      const ant = out[out.length - 1];
+      if (so && ant && /[a-zà-ú]{2}/i.test(ant) && !/R\$|^\d{1,2}\s+(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)\b|^\d{2}\/\d{2}\b/i.test(ant)) {
+        let desc = ant; let parc = '';
+        const p1 = prox.match(/^parcela \d+\/\d+/i); const p2 = prox.match(/^\d{1,2}\/\d{1,2}\b/);
+        if (p1) { parc = p1[0]; i++; } else if (p2) { parc = `Parcela ${p2[0]}`; desc = desc.replace(/\s*-?\s*parcela$/i, ''); i++; }
+        out[out.length - 1] = `${so[1]} ${desc.replace(/\s*-\s*$/, '')} ${parc} ${so[2]}`.replace(/\s+/g, ' ');
+        continue;
+      }
       const v = l.match(/^(.*?)\s+([-−]?R\$\s*\d{1,3}(?:\.\d{3})*,\d{2})$/);
       if (v && /^(parcela|\d{1,2}\/\d{1,2}$)/i.test(prox) && /^\d{1,2}(\s|\/)/.test(l) && !/^\d{1,2}\s+(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\.?\s*$/i.test(prox)) { out.push(`${v[1].replace(/\s*parcela$/i, '')} ${prox.replace(/^(\d+\/\d+)$/, 'Parcela $1')} ${v[2]}`); i++; }
       else if (/^\d{1,2}\s+(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\.?\s+.*[^\d.,]$/i.test(l) && /^(parcela \d+\/\d+)?\s*[-−]?R\$\s*\d{1,3}(?:\.\d{3})*,\d{2}$/i.test(prox)) { out.push(`${l} ${prox.replace(/^parcela (\d+\/\d+)\s*/i, 'Parcela $1 ')}`); i++; }
-      else out.push(l);
+      else if (l) out.push(l);
     }
     return out;
   }

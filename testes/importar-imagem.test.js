@@ -20,3 +20,12 @@ test('print da fatura do app: junta a parcela da linha de baixo e lê vencimento
   assert.deepEqual([r[0].parcela, r[1].parcela], [{ n: 6, de: 12 }, { n: 10, de: 10 }]);
   assert.equal(r.vencimento, '2026-12-28'); assert.equal(r.total, 368.26);
 });
+
+test('print real do Nubank lido por OCR (nome, data e valor em linhas separadas)', () => {
+  const ocr = ['< Fatura', 'Fatura atual', 'R$ 368,26', 'Vencimento - 28 de Dezembro', 'Fechamento «+ 17 de Dezembro', 'Tudo Cartões Pessoas',
+    'FA A LS A DAYAarmiernto FTCLTNIUVU 1W UYVUULU/CU', 'Jim.Com* D Stak -', '', '17 NOV R$ 238,66', 'Parcela 6/12', 'Otica Zafra - Parcela', '', '17 NOV R$ 129,60', '10/10 $', 'Pagar'];
+  const r = F.lerFaturaPDF(ocr, '2026-12-05');
+  assert.deepEqual(r.map((x) => [x.data, x.desc, x.valor, x.tipo]), [['2026-11-17', 'Jim.Com* D Stak', 238.66, 'despesa'], ['2026-11-17', 'Otica Zafra', 129.6, 'despesa']]);
+  assert.deepEqual([r[0].parcela, r[1].parcela], [{ n: 6, de: 12 }, { n: 10, de: 10 }]);
+  assert.equal(r.vencimento, '2026-12-28'); assert.equal(r.total, 368.26);
+});
