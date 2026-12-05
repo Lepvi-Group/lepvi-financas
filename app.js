@@ -1051,43 +1051,38 @@
     return `<div class="tit"><h1>Mais opções</h1></div>
     <section><div class="card linhas">${linha({ icone: `<span class="mini-av">${avatarHtml('peq')}</span>`, titulo: esc(u.nome), desc: 'Meu perfil, foto e dados da conta', attrs: 'data-acao="perfil"' })}</div></section>
     <section><div class="sec-h"><h2 class="grupo">Bancos e carteiras</h2><button class="link" type="button" data-acao="nova-conta">+ Adicionar</button></div><div class="card linhas">${d.contas.map((c) => linha({ icone: seloBanco(c.nome, c.cor), cor: c.cor, titulo: esc(c.nome), desc: c.fora ? 'Fora do saldo geral' : 'Soma no saldo geral', fim: `<span class="num">${m(F.saldoConta(d.lancs, c))}</span>`, attrs: `data-acao="editar-conta" data-id="${c.id}"` })).join('')}</div></section>
-    ${grupo('Extrato do banco',
+    ${grupo('Importar do banco',
       linha({ tag: 'label', icone: LI.subir, titulo: 'Importar extrato ou fatura', desc: 'PDF, print ou foto da fatura, OFX ou CSV (Nubank, Itaú, Inter…)', dentro: '<input id="arq" type="file" accept=".ofx,.qfx,.csv,.txt,.pdf,image/*" hidden>' })
-      + linha({ icone: LI.texto, titulo: 'Como baixar o extrato do meu banco', desc: 'Passo a passo do Nubank, Itaú, Inter e outros', attrs: 'data-acao="como-exportar"' }))}
-    ${grupo('Compras automáticas',
-      linha({ icone: LI.bell, titulo: 'Para revisar', desc: (V.rev && V.rev.length) ? `${V.rev.length} aviso(s) do banco esperando você` : 'Avisos do banco que viram lançamento', attrs: 'data-acao="revisar"' })
-      + linha({ icone: LI.chave, titulo: 'Conectar avisos do banco', desc: 'Chave e passo a passo, sem dar a senha do banco', attrs: 'data-acao="captura-config"' }))}
-    ${ofLiberado() ? grupo('Open Finance',
-      linha({ icone: LI.baixar, titulo: 'Extrato do banco', desc: 'Saldo, entradas, saídas e PIX de cada banco', attrs: 'data-acao="ver-extrato" data-id="todos"' })
-      + linha({ icone: LI.escudo, titulo: 'Bancos conectados', desc: V.of && V.of.conexoes.length ? `${V.of.conexoes.length} banco(s) conectado(s)` : 'Conecte o banco grátis pelo Meu Pluggy', attrs: 'data-acao="openfinance"' })) : ''}
-    ${grupo('Divisão de despesas',
-      linha({ icone: LI.copia, titulo: 'Quem deve a sua parte', desc: (() => { const s = F.saldosDivisao(d.lancs); return s.length ? `${s.length} pessoa(s) a acertar · ${m(s.reduce((t, x) => t + x.total, 0))}` : 'Despesas divididas com casal ou sócios'; })(), attrs: 'data-acao="divisoes"' }))}
-    ${instalado() ? '' : grupo('Aplicativo', linha({ icone: LI.copia, titulo: 'Instalar o aplicativo', desc: 'Ícone na tela inicial do celular, sem loja', attrs: 'data-acao="instalar"' }))}
-    ${grupo('Configurações',
-      linha({ icone: LI.texto, titulo: 'Configurações da plataforma', desc: 'Ordem dos lançamentos, saldo diário, sugestões', attrs: 'data-acao="config"' }))}
-    ${grupo('Compartilhar',
-      linha({ icone: LI.user, titulo: 'Compartilhar com outra pessoa', desc: !V.esp || V.esp.papel === 'sozinho' ? 'Cônjuge ou sócio vê e edita com você' : V.esp.papel === 'membro' ? `Você está no espaço de ${esc(V.esp.dono.nome)}` : `Compartilhando com ${esc(V.esp.membros[0].nome)}`, attrs: 'data-acao="compartilhar"' }))}
-    ${grupo('Ferramentas',
+      + linha({ icone: LI.texto, titulo: 'Como baixar o extrato do meu banco', desc: 'Passo a passo do Nubank, Itaú, Inter e outros', attrs: 'data-acao="como-exportar"' })
+      + (V.rev && V.rev.length ? linha({ icone: LI.bell, titulo: 'Para revisar', desc: `${V.rev.length} aviso(s) do banco esperando você`, attrs: 'data-acao="revisar"' }) : '')
+      + (ofLiberado() ? linha({ icone: LI.escudo, titulo: 'Bancos conectados', desc: V.of && V.of.conexoes.length ? `${V.of.conexoes.length} banco(s) conectado(s): entradas e compras no cartão` : 'Conecte o banco grátis pelo Meu Pluggy', attrs: 'data-acao="openfinance"' }) : ''))}
+    ${grupo('Acompanhar',
       linha({ icone: LI.user, titulo: 'Contas a receber', desc: (() => { const r = F.aReceber(d.lancs); return r.itens.length ? `${r.itens.length} a receber · ${m(r.total)}` : 'Clientes que ainda vão pagar'; })(), attrs: 'data-acao="receber"' })
-      + linha({ icone: LI.brilho, titulo: 'Projeção de saldo', desc: 'Como ficam os próximos 6 meses', attrs: 'data-acao="projecao"' })
-      + linha({ icone: LI.escudo, titulo: 'Reserva de emergência', desc: 'Quantos meses você aguenta sem renda', attrs: 'data-acao="reserva"' })
-      + linha({ icone: LI.brilho, titulo: 'Meu desempenho', desc: 'Quanto da renda sobrou e dias seguidos lançando', attrs: 'data-acao="desempenho"' })
-      + linha({ icone: LI.arquivo, titulo: '13º e férias', desc: 'Quanto você recebe, antes dos descontos', attrs: 'data-acao="calc-trabalho"' })
-      + linha({ icone: LI.lixo, titulo: 'Simulador de dívidas', desc: 'Qual dívida pagar primeiro', attrs: 'data-acao="dividas"' })
-      + linha({ icone: LI.arquivo, titulo: 'MEI: limite e DAS', desc: 'Faturamento do ano e lembrete do imposto', attrs: 'data-acao="mei"' })
-      + linha({ icone: LI.copia, titulo: 'Modelos de lançamento', desc: `${(d.modelos || []).length} salvo(s)`, attrs: 'data-acao="modelos"' })
+      + linha({ icone: LI.copia, titulo: 'Quem deve a sua parte', desc: (() => { const sd = F.saldosDivisao(d.lancs); return sd.length ? `${sd.length} pessoa(s) a acertar · ${m(sd.reduce((t, x) => t + x.total, 0))}` : 'Despesas divididas com casal ou sócios'; })(), attrs: 'data-acao="divisoes"' })
       + linha({ icone: LI.bell, titulo: 'Assinaturas', desc: 'Cobranças que se repetem todo mês', attrs: 'data-acao="assinaturas"' })
-      + linha({ icone: LI.brilho, titulo: 'Simulador de juros e metas', desc: 'Quanto vira se guardar todo mês', attrs: 'data-acao="simulador"' })
+      + linha({ icone: LI.brilho, titulo: 'Projeção de saldo', desc: 'Como ficam os próximos 6 meses', attrs: 'data-acao="projecao"' })
+      + linha({ icone: LI.brilho, titulo: 'Meu desempenho', desc: 'Quanto da renda sobrou e dias seguidos lançando', attrs: 'data-acao="desempenho"' })
+      + linha({ icone: LI.escudo, titulo: 'Reserva de emergência', desc: 'Quantos meses você aguenta sem renda', attrs: 'data-acao="reserva"' }))}
+    ${grupo('Calculadoras',
+      linha({ icone: LI.lixo, titulo: 'Simulador de dívidas', desc: 'Qual dívida pagar primeiro', attrs: 'data-acao="dividas"' })
+      + linha({ icone: LI.brilho, titulo: 'Quanto rende guardar', desc: 'Quanto vira se guardar todo mês', attrs: 'data-acao="simulador"' })
       + linha({ icone: LI.copia, titulo: 'Desafio das 52 semanas', desc: 'Guarde um pouco mais a cada semana', attrs: 'data-acao="desafio"' })
-      + linha({ icone: LI.chave, titulo: 'Bloqueio com PIN', desc: PIN.ativo() ? 'Ligado neste aparelho' : 'Peça um PIN ao abrir a plataforma', attrs: 'data-acao="pin"' }))}
-    ${grupo('Seus dados',
-      linha({ icone: LI.copia, titulo: 'Cópia de segurança', desc: 'Baixar um PDF da Lepvi Finanças com todos os seus dados', attrs: 'data-acao="backup"' })
+      + linha({ icone: LI.arquivo, titulo: '13º e férias', desc: 'Quanto você recebe, antes dos descontos', attrs: 'data-acao="calc-trabalho"' })
+      + linha({ icone: LI.arquivo, titulo: 'MEI: limite e DAS', desc: 'Faturamento do ano e lembrete do imposto', attrs: 'data-acao="mei"' }))}
+    ${grupo('Segurança e dados',
+      linha({ icone: LI.chave, titulo: 'Bloqueio com PIN', desc: PIN.ativo() ? 'Ligado neste aparelho' : 'Peça um PIN ao abrir a plataforma', attrs: 'data-acao="pin"' })
+      + linha({ icone: LI.copia, titulo: 'Cópia de segurança', desc: 'Baixar um PDF da Lepvi Finanças com todos os seus dados', attrs: 'data-acao="backup"' })
       + linha({ tag: 'label', icone: LI.arquivo, titulo: 'Restaurar uma cópia', desc: 'Voltar os dados de um PDF da cópia de segurança', dentro: '<input id="rest" type="file" accept=".pdf,.json" hidden>' })
-      + linha({ icone: LI.texto, titulo: 'Personalizar tela inicial', desc: 'Escolha o que aparece no Início', attrs: 'data-acao="personalizar"' })
+      + linha({ icone: LI.user, titulo: 'Compartilhar com outra pessoa', desc: !V.esp || V.esp.papel === 'sozinho' ? 'Cônjuge ou sócio vê e edita com você' : V.esp.papel === 'membro' ? `Você está no espaço de ${esc(V.esp.dono.nome)}` : `Compartilhando com ${esc(V.esp.membros[0].nome)}`, attrs: 'data-acao="compartilhar"' }))}
+    ${grupo('Deixar do seu jeito',
+      linha({ icone: LI.texto, titulo: 'Personalizar tela inicial', desc: 'Escolha o que aparece no Início', attrs: 'data-acao="personalizar"' })
       + linha({ icone: LI.mais, titulo: 'Categorias personalizadas', desc: 'Crie as suas, com ícone e cor', attrs: 'data-acao="categorias"' })
-      + linha({ icone: LI.brilho, titulo: 'Carregar dados de exemplo', desc: 'Para conhecer a plataforma preenchida', attrs: 'data-acao="exemplo"' }))}
-    ${grupo('Sobre',
-      linha({ icone: LI.texto, titulo: 'Tamanho do texto e contraste', desc: 'Facilita a leitura', attrs: 'data-acao="acess"' })
+      + linha({ icone: LI.copia, titulo: 'Modelos de lançamento', desc: `${(d.modelos || []).length} salvo(s) para lançar com um toque`, attrs: 'data-acao="modelos"' })
+      + linha({ icone: LI.texto, titulo: 'Tamanho do texto e contraste', desc: 'Facilita a leitura', attrs: 'data-acao="acess"' })
+      + linha({ icone: LI.texto, titulo: 'Configurações da plataforma', desc: 'Ordem dos lançamentos, saldo diário, sugestões', attrs: 'data-acao="config"' })
+      + (instalado() ? '' : linha({ icone: LI.copia, titulo: 'Instalar o aplicativo', desc: 'Ícone na tela inicial do celular, sem loja', attrs: 'data-acao="instalar"' })))}
+    ${grupo('Ajuda e sobre',
+      linha({ icone: LI.brilho, titulo: 'Carregar dados de exemplo', desc: 'Para conhecer a plataforma preenchida', attrs: 'data-acao="exemplo"' })
       + linha({ tag: 'a', icone: LI.escudo, titulo: 'Política de Privacidade', attrs: 'href="privacidade.html" target="_blank" rel="noopener"' })
       + linha({ tag: 'a', icone: LI.arquivo, titulo: 'Termos de Uso', attrs: 'href="termos.html" target="_blank" rel="noopener"' }))}
     ${grupo('Zona de risco', linha({ icone: LI.lixo, titulo: 'Apagar todos os meus lançamentos', desc: 'Remove contas, cartões e lançamentos', perigo: true, attrs: 'data-acao="apagar"' }))}
