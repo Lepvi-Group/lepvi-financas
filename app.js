@@ -835,7 +835,9 @@
     if (!d.cartoes.length) return `<div class="tit"><h1>Cartões</h1></div>${enviarFatura()}<div class="card vazio"><span class="emoji">💳</span><p>Cadastre todos os seus cartões e veja a fatura, o limite e o vencimento de cada um em um só lugar.</p><button class="btn" type="button" data-acao="novo-cartao">Cadastrar cartão</button></div>`;
     if (!d.cartoes.some((c) => c.id === V.cartao)) V.cartao = d.cartoes[0].id;
     const c = d.cartoes.find((x) => x.id === V.cartao);
-    if (!V.fmes) V.fmes = F.faturaDe(c, F.hojeISO()).mes;
+    if (!V.fmes) V.fmes = F.mesDe(F.hojeISO()); /* o mês é um só para todos os cartões */
+    const mesTxt = NOME_MES(V.fmes); const mesAtual = F.mesDe(F.hojeISO());
+    requestAnimationFrame(() => { const t = $('.topo'); if (t) document.documentElement.style.setProperty('--topo-h', `${t.offsetHeight}px`); });
     const hoje = F.hojeISO(); const todas = F.faturas(d.lancs, d.cartoes);
     const f = todas.find((x) => x.cartaoId === c.id && x.mes === V.fmes);
     const total = f ? f.total : 0; const venc = f ? f.vencimento : `${V.fmes}-${String(c.vencimento).padStart(2, '0')}`;
@@ -851,20 +853,26 @@
     const avisoFecha = df >= 0 ? `Fecha ${em(df)}. Compras a partir de ${DATA_CURTA(melhor)} só entram na próxima fatura.` : 'Fatura já fechada: compras novas vão para a próxima.';
     const porCat = {}; itens.forEach((l) => { porCat[l.categoria || 'Outros'] = F.arred((porCat[l.categoria || 'Outros'] || 0) + Number(l.valor || 0)); });
     const cats = Object.entries(porCat).sort((x, y) => y[1] - x[1]); /* todas, para a soma bater com a fatura */
-    const abertas = todas.filter((x) => !x.paga); const totalAbertas = F.arred(abertas.reduce((t, x) => t + x.total, 0));
-    const proxima = abertas.slice().sort((x, y) => x.vencimento.localeCompare(y.vencimento))[0];
-    const limiteTotal = d.cartoes.reduce((t, x) => t + (Number(x.limite) || 0), 0); const usadoTotal = d.cartoes.reduce((t, x) => t + F.limiteUsado(d.lancs, x.id), 0); const livreTotal = d.cartoes.reduce((t, x) => t + (x.limite ? F.disponivel(d.lancs, x) : 0), 0);
-    const kpi = (rot, val, sub) => `<div class="card" style="margin:0;padding:12px 14px"><small class="mut">${rot}</small><b class="num" style="display:block;font-size:20px;font-weight:600;margin-top:2px">${val}</b><small class="mut">${sub}</small></div>`;
+    /* resumo do mês somando todos os cartões (pelo mês do vencimento da fatura) */
+    const doMes = d.cartoes.map((x) => ({ id: x.id, nome: x.nome, cor: x.cor, f: todas.find((y) => y.cartaoId === x.id && y.mes === V.fmes) }));
+    const somaMesCartoes = F.arred(doMes.reduce((t, x) => t + (x.f ? x.f.total : 0), 0));
+    const pagoMes = F.arred(doMes.reduce((t, x) => t + (x.f ? x.f.itens.filter((l) => l.pago).reduce((u, l) => u + l.valor, 0) : 0), 0));
+    const limiteTotal = d.cartoes.reduce((t, x) => t + (Number(x.limite) || 0), 0); const livreTotal = d.cartoes.reduce((t, x) => t + (x.limite ? F.disponivel(d.lancs, x) : 0), 0);
     return `<div class="tit"><h1>Cartões</h1><button class="btn mini" type="button" data-acao="novo-cartao">+ Cartão</button></div>
-    ${d.cartoes.length > 1 ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px">
-      ${kpi('Faturas em aberto', m(totalAbertas), abertas.length ? `${abertas.length} ${abertas.length === 1 ? 'fatura' : 'faturas'} a pagar` : 'Nada a pagar. 🎉')}
-      ${kpi('Próximo vencimento', proxima ? DATA_CURTA(proxima.vencimento) : 'Nenhum', proxima ? `${esc(proxima.cartao || '')} · ${m(proxima.total)} · ${em(Math.max(0, ate(proxima.vencimento)))}`.replace(/^ · /, '') : 'Sem fatura aberta')}
-      ${kpi('Limite disponível', limiteTotal ? m(livreTotal) : 'Sem limite', limiteTotal ? `de ${m(limiteTotal)} · ${Math.round((usadoTotal / limiteTotal) * 100)}% usado` : 'Informe o limite em Editar')}
-    </div>` : ''}
+    <div class="cmes"><button type="button" data-acao="fmes" data-d="-1" aria-label="Mês anterior">‹</button>
+      <div aria-live="polite"><small>Você está vendo</small><strong>${esc(mesTxt)}</strong>${V.fmes === mesAtual ? '<span class="selo ok">Mês atual</span>' : '<button class="link" type="button" data-acao="fmes-hoje">Voltar ao mês atual</button>'}</div>
+      <button type="button" data-acao="fmes" data-d="1" aria-label="Próximo mês">›</button></div>
+    <section class="card cresumo" data-resumo-cartoes aria-label="Todos os cartões em ${esc(mesTxt)}">
+      <div><small class="mut">Todos os cartões</small><b class="num">${m(somaMesCartoes)}</b></div>
+      <div><small class="mut">Já pago</small><b class="num pos">${m(pagoMes)}</b></div>
+      <div><small class="mut">Falta pagar</small><b class="num ${somaMesCartoes - pagoMes > 0 ? 'neg' : 'pos'}">${m(F.arred(somaMesCartoes - pagoMes))}</b></div></section>
+    <div class="cabas" role="group" aria-label="Escolha o cartão">${doMes.map((x) => `<button type="button" data-acao="sel-cartao" data-id="${x.id}" aria-pressed="${x.id === c.id}" style="--cor:${x.cor}"><span class="cabas-nome"><i></i>${esc(x.nome)}</span><b class="num">${m(x.f ? x.f.total : 0)}</b><small>${x.f ? (x.f.paga ? 'Paga ✅' : `Vence ${DATA_CURTA(x.f.vencimento)}`) : 'Sem compras'}</small></button>`).join('')}</div>
+    ${limiteTotal && d.cartoes.length > 1 ? `<p class="mut" style="margin:6px 2px 0">Limite disponível somado: <b class="num">${m(livreTotal)}</b> de ${m(limiteTotal)}.</p>` : ''}
+    <h2 class="cdet" style="--cor:${c.cor}">${esc(c.nome)} <span>· ${esc(mesTxt)}</span></h2>
     <div class="cc-topo">
-      <div class="cc-col"><div class="cartoes">${d.cartoes.map((x) => { const u = F.limiteUsado(d.lancs, x.id); const p = x.limite ? Math.min(100, (u / x.limite) * 100) : 0; return `<button class="cc ${x.id === c.id ? 'sel' : ''}" type="button" style="${fundo(x.cor)}" data-acao="sel-cartao" data-id="${x.id}" aria-pressed="${x.id === c.id}"><h3>${esc(x.nome)}</h3><span class="cc-meio"><small>${x.limite ? 'Disponível' : 'Usado'}</small><b class="num">${m(x.limite ? F.disponivel(d.lancs, x) : u)}</b></span>${x.limite ? `<span class="barra" role="img" aria-label="${Math.round(p)}% do limite usado"><i style="width:${p}%"></i></span>` : ''}<span class="cc-l"><span>Usado <b class="num">${m(u)}</b></span><span>${x.limite ? `Limite <b class="num">${m(x.limite)}</b>` : 'Sem limite informado'}</span></span><span class="cc-l"><span>Fecha dia ${x.fechamento}</span><span>Vence dia ${x.vencimento}</span></span></button>`; }).join('')}</div>${enviarFatura()}</div>
-      <div class="cc-col"><div class="mes"><button type="button" data-acao="fmes" data-d="-1" aria-label="Fatura anterior">‹</button><strong>Fatura de ${esc(MES_CURTO(V.fmes))}/${V.fmes.slice(0, 4)}</strong><button type="button" data-acao="fmes" data-d="1" aria-label="Próxima fatura">›</button></div>
-      <section class="card"><div class="sec-h"><div><small>Valor da fatura</small><b class="num" style="font-size:28px;font-weight:600;display:block">${m(total)}</b></div>${status}</div>
+      <div class="cc-col"><div class="cartoes">${[c].map((x) => { const u = F.limiteUsado(d.lancs, x.id); const p = x.limite ? Math.min(100, (u / x.limite) * 100) : 0; return `<button class="cc ${x.id === c.id ? 'sel' : ''}" type="button" style="${fundo(x.cor)}" data-acao="sel-cartao" data-id="${x.id}" aria-pressed="${x.id === c.id}"><h3>${esc(x.nome)}</h3><span class="cc-meio"><small>${x.limite ? 'Disponível' : 'Usado'}</small><b class="num">${m(x.limite ? F.disponivel(d.lancs, x) : u)}</b></span>${x.limite ? `<span class="barra" role="img" aria-label="${Math.round(p)}% do limite usado"><i style="width:${p}%"></i></span>` : ''}<span class="cc-l"><span>Usado <b class="num">${m(u)}</b></span><span>${x.limite ? `Limite <b class="num">${m(x.limite)}</b>` : 'Sem limite informado'}</span></span><span class="cc-l"><span>Fecha dia ${x.fechamento}</span><span>Vence dia ${x.vencimento}</span></span></button>`; }).join('')}</div>${enviarFatura()}</div>
+      <div class="cc-col">
+      <section class="card"><div class="sec-h"><div><small>Fatura de ${esc(mesTxt)}</small><b class="num" style="font-size:28px;font-weight:600;display:block">${m(total)}</b></div>${status}</div>
       <p style="margin:6px 0 2px"><b>${avisoVenc}</b></p><p class="mut" style="margin:0 0 12px">${avisoFecha}</p>
       <div class="botoes">${f && !f.paga ? `<button class="btn" type="button" data-acao="pagar-fatura" data-id="${c.id}|${V.fmes}">Pagar fatura</button><button class="btn sec" type="button" data-acao="marcar-paga" data-id="${c.id}|${V.fmes}">Marcar como paga</button>` : ''}${f && f.paga ? `<button class="btn sec" type="button" data-acao="desmarcar-paga" data-id="${c.id}|${V.fmes}">Marcar como não paga</button>` : ''}<button class="btn sec" type="button" data-acao="novo-no-cartao" data-id="${c.id}">Nova compra</button><button class="btn sec" type="button" data-acao="editar-cartao" data-id="${c.id}">Editar</button>${itens.length ? `<button class="link" type="button" data-acao="apagar-fatura" data-id="${c.id}|${V.fmes}">Apagar as compras desta fatura</button>` : ''}</div></section></div>
     </div>
@@ -877,7 +885,7 @@
       return `<section class="card"><h2 class="secao" style="margin-top:0">Parcelas que ainda vão cair</h2><p class="mut">Compras parceladas deste cartão que entram nas próximas faturas. Ao todo, ainda faltam <b class="num">${m(total)}</b>.</p><ul class="lista">${lista.map((x) => { const n = x.itens.length; const fim = x.itens[n - 1].mes; return `<li style="padding:10px 0"><div class="vm-par"><b>${esc(x.nome)}</b><b class="num">${m(x.itens[0].valor)} <small class="mut">por mês</small></b></div><small class="mut">${n === 1 ? `Falta 1 parcela (a ${x.itens[0].n} de ${x.de})` : `Faltam ${n} parcelas (da ${x.itens[0].n} à ${x.itens[n - 1].n}, de ${x.de})`} · última em ${esc(nomeMes(fim))}</small></li>`; }).join('')}</ul></section>`;
     })()}
     ${cats.length ? `<section class="card"><h2 class="secao" style="margin-top:0">Onde esta fatura foi gasta</h2>${cats.map(([nome, v]) => { const i = catInfo(nome, 'despesa'); const pc = total ? Math.round((v / total) * 100) : 0; return `<div style="margin:8px 0"><div class="vm-par"><span>${i.icone} ${esc(nome)}</span><span class="num">${m(v)} · ${pc}%</span></div><div class="barra ok" style="margin-top:4px"><i style="width:${pc}%"></i></div></div>`; }).join('')}</section>` : ''}
-    ${itens.length ? `${barraSel()}<div class="card" style="padding:4px 14px"><ul class="lista">${itens.map(itemLanc).join('')}</ul></div>` : `<div class="card vazio"><span class="emoji">🧾</span><p>Nenhuma compra nesta fatura. Lance uma compra no cartão ou importe o extrato do banco em Mais opções.</p><button class="btn" type="button" data-acao="novo-no-cartao" data-id="${c.id}">Lançar compra no ${esc(c.nome)}</button></div>`}`;
+    ${itens.length ? `<h2 class="secao">Compras do ${esc(c.nome)} em ${esc(mesTxt)}</h2>${barraSel()}<div class="card" style="padding:4px 14px"><ul class="lista">${itens.map(itemLanc).join('')}</ul></div>` : `<div class="card vazio"><span class="emoji">🧾</span><p>Nenhuma compra nesta fatura. Lance uma compra no cartão ou importe o extrato do banco em Mais opções.</p><button class="btn" type="button" data-acao="novo-no-cartao" data-id="${c.id}">Lançar compra no ${esc(c.nome)}</button></div>`}`;
   }
 
   function ritmoTxt(o) {
@@ -1984,7 +1992,7 @@
 
   /* PDF da fatura: lê o texto no próprio aparelho (pdf.js, carregado só quando preciso). Nada do arquivo sai do navegador. */
   async function carregarPdfJs() {
-    if (!window.pdfjsLib) { window.pdfjsLib = await import('./vendor/pdfjs/pdf.min.js?v=102'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js?v=102'; }
+    if (!window.pdfjsLib) { window.pdfjsLib = await import('./vendor/pdfjs/pdf.min.js?v=104'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js?v=104'; }
     return window.pdfjsLib;
   }
   async function lerPDF(bytes) {
@@ -2203,7 +2211,8 @@
       olho: () => { S.oculto = !S.oculto; salvar(); render(); },
       mais: () => ir('mais'),
       mes: () => { V.mes = F.somaMes(V.mes, +t.dataset.d); render(); },
-      fmes: () => { V.fmes = F.somaMes(V.fmes, +t.dataset.d); render(); },
+      fmes: () => { V.fmes = F.somaMes(V.fmes, +t.dataset.d); V.sel = null; render(); },
+      'fmes-hoje': () => { V.fmes = null; V.sel = null; render(); },
       dia: () => { V.dia = t.dataset.d; render(); },
       'encerrar-serie': async () => { if (!(await confirmar('Encerrar esta conta?', 'Os meses que ainda não foram pagos serão removidos. Os já pagos continuam.', 'Encerrar'))) return; const hoje = F.hojeISO(); d.lancs = d.lancs.filter((l) => !(l.serie === id && l.data >= hoje && !l.pago)); salvar(); render(); aviso('Série encerrada.'); },
       'rap-despesa': () => formLanc({}, 'despesa'),
@@ -2234,7 +2243,7 @@
       alternar: () => { const l = d.lancs.find((x) => x.id === id); l.pago = !l.pago; salvar(); render(); aviso(l.pago ? 'Marcado como pago/recebido.' : 'Voltou para pendente.'); },
       'novo-cartao': () => formCartao(),
       'editar-cartao': () => formCartao(d.cartoes.find((c) => c.id === id)),
-      'sel-cartao': () => { V.cartao = id; V.fmes = null; V.sel = null; render(); },
+      'sel-cartao': () => { V.cartao = id; V.sel = null; render(); },
       'nova-conta': () => formConta(),
       'editar-conta': () => formConta(d.contas.find((c) => c.id === id)),
       'editar-conta-1': () => formConta(d.contas[0]),

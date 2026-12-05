@@ -73,3 +73,4 @@ Bases e repositórios de referência da Larissa: consulte a seção "Repositóri
 - v100 (04/12/2026): criar categoria durante a edição mantém o MESMO lançamento (antes duplicava); editar não renumera parcela (restam só age se mudar; ajustarSerie preserva o número inicial; F.restaurarParcela conserta as já renumeradas pelo ref do PDF); "Selecionar vários" em Lançamentos e na fatura para mudar categoria em massa.
 - v101 (04/12/2026): na fatura, "Marcar como paga" (não mexe em saldo) e "Marcar como não paga" (desfaz e remove o pagamento registrado).
 - v102 (04/12/2026): cartão aceita "Limite disponível no banco" (grava c.ajuste; F.disponivel = limite - usado + ajuste); editar cartão não apaga mais a cor que não está na paleta.
+- v103/v104 (04/12/2026): Cartões redesenhada: mês único (.cmes, fixo no topo, começa no mês atual, vale para todos os cartões; trocar de cartão não muda o mês), resumo somado (total/pago/falta), abas por cartão (.cabas) e título "Cartão · mês".

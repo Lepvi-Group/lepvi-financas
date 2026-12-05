@@ -1039,3 +1039,25 @@ button.item.marcar { width: 100%; text-align: left; }
 .marcar .caixa { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid #9AA0AD; border-radius: 7px; color: transparent; }
 .marcar[aria-pressed="true"] .caixa { background: #2D4BFF; border-color: #2D4BFF; color: #fff; }
 @media (max-width: 520px) { button.item.marcar .ic { display: none; } }
+
+/* Cartões: o mês fica sempre à vista e vale para todos os cartões */
+.cmes { position: sticky; top: var(--topo-h, 66px); z-index: 15; display: flex; align-items: center; gap: 8px; padding: 10px; margin-bottom: 10px; background: var(--sup); border: 2px solid var(--azul); border-radius: 18px; box-shadow: var(--sombra); }
+.cmes > div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+.cmes small { color: var(--suave); font-size: 13px; }
+.cmes strong { font-size: 26px; font-weight: 700; line-height: 1.1; text-align: center; }
+.cmes strong::first-letter { text-transform: uppercase; }
+.cmes > button { flex: none; width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--sup2); font-size: 28px; color: inherit; cursor: pointer; }
+.cresumo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; margin: 0 0 10px; }
+.cresumo div { display: grid; min-width: 0; }
+.cresumo b { font-size: clamp(15px, 4.4vw, 22px); font-weight: 600; }
+.cabas { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.cabas button { display: grid; gap: 2px; text-align: left; padding: 12px 14px; background: var(--sup); color: inherit; border: 2px solid var(--linha); border-top: 6px solid var(--cor); border-radius: 16px; cursor: pointer; }
+.cabas button[aria-pressed="true"] { border-color: var(--cor); background: color-mix(in srgb, var(--cor) 12%, var(--sup)); box-shadow: var(--sombra); }
+.cabas-nome { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.cabas-nome i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--cor); flex: none; }
+.cabas button[aria-pressed="true"] .cabas-nome i { background: var(--cor); }
+.cabas b { font-size: 20px; font-weight: 600; }
+.cabas small { color: var(--suave); }
+.cdet { margin: 18px 0 10px; padding-left: 12px; border-left: 6px solid var(--cor); font-size: 21px; font-weight: 600; }
+.cdet span { color: var(--suave); font-weight: 500; }
+@media (max-width: 899px) { .cc-topo > .cc-col:last-child { order: -1; } }
