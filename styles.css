@@ -1069,3 +1069,5 @@ dialog .item .txt strong { white-space: normal; overflow: visible; text-overflow
 /* listas no celular: a coluna não passa da tela (antes lançamentos com texto longo alargavam a página inteira) */
 .lista { grid-template-columns: minmax(0, 1fr); }
 .lista > li { min-width: 0; }
+
+.cc.clara .barra { background: rgba(45,50,119,.18); } .cc.clara .barra i { background: #2D3277; }
