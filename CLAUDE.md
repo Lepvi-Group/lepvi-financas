@@ -99,3 +99,4 @@ Bases e repositórios de referência da Larissa: consulte a seção "Repositóri
 - v126 (05/12/2026): Lançamentos mostra compra no cartão só dentro da fatura (uma linha por fatura do mês, aberta em "Falta pagar" e paga em "Já pagos"), mais os gastos soltos fora de cartão; as compras ficam na tela Cartões.
 - v127 (05/12/2026): Visão do mês: fatura conta uma vez só (Despesas = gastos fora do cartão + faturas do mês), compras do cartão aparecem à parte por categoria ("Dentro das faturas", só detalhe), e as categorias acima são só dos gastos fora do cartão; removido "Últimos lançamentos" do Início.
 - v127 (cont.): Extrato do banco agora parte das contas cadastradas (Mercado Pago, Bradesco…), com ou sem Open Finance; cartão do mesmo banco entra junto; saldo calculado quando o banco não informa.
+- v128 (05/12/2026): Visão do mês junta Mercado e Alimentação (soma e exibição; `grupoCat`).

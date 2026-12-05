@@ -744,7 +744,7 @@
     const fatsVm = F.contasDoMes(d.lancs, d.cartoes, V.mes).itens.filter((i) => i.tipo === 'fatura' && i.valor > 0);
     const soltos = d.lancs.filter((l) => l.tipo === 'despesa' && !l.ignorar && !F.doExtrato(l) && !F.ehCartao(l) && F.mesDe(l.data) === V.mes);
     const dentro = d.lancs.filter((l) => l.tipo === 'despesa' && !l.ignorar && F.ehCartao(l) && F.mesDe(F.dataVista(l, d.cartoes)) === V.mes);
-    const porCat = (arr) => { const o = {}; arr.forEach((l) => { o[l.categoria] = F.arred((o[l.categoria] || 0) + l.valor); }); return o; };
+    const porCat = (arr) => { const o = {}; arr.forEach((l) => { const g = grupoCat(l.categoria); o[g] = F.arred((o[g] || 0) + l.valor); }); return o; };
     const somaV = (arr, f = () => true) => F.arred(arr.filter(f).reduce((t, x) => t + x.valor, 0));
     const despVm = F.arred(somaV(soltos) + somaV(fatsVm));
     const r = { ...r0, despesas: despVm, pago: F.arred(somaV(soltos, (l) => l.pago) + somaV(fatsVm, (f) => f.pago)), saldo: F.arred(r0.receitas - despVm), porCategoria: porCat(soltos) };
@@ -1172,8 +1172,10 @@
     });
   }
   /* toque numa categoria da Visão do mês: mostra cada gasto dela (os mesmos que somam o valor do mês), com ⋯ para editar ou excluir */
+  /* Mercado e Alimentação são a mesma coisa para a Larissa: somam e aparecem juntos na Visão do mês */
+  const grupoCat = (nome) => (nome === 'Mercado' ? 'Alimentação' : nome);
   function formGastosCat(cat, grupo) {
-    const d = D(); const itens = d.lancs.filter((l) => l.tipo === 'despesa' && !l.ignorar && l.categoria === cat && (grupo === 'cartao' ? F.ehCartao(l) && F.mesDe(F.dataVista(l, d.cartoes)) === V.mes : !F.ehCartao(l) && F.mesDe(l.data) === V.mes)).sort((a, b) => b.data.localeCompare(a.data) || b.valor - a.valor);
+    const d = D(); const itens = d.lancs.filter((l) => l.tipo === 'despesa' && !l.ignorar && grupoCat(l.categoria) === cat && (grupo === 'cartao' ? F.ehCartao(l) && F.mesDe(F.dataVista(l, d.cartoes)) === V.mes : !F.ehCartao(l) && F.mesDe(l.data) === V.mes)).sort((a, b) => b.data.localeCompare(a.data) || b.valor - a.valor);
     const tot = F.arred(itens.reduce((s, l) => s + l.valor, 0)); const ci = catInfo(cat, 'despesa');
     abrir(`${ci.icone} ${cat} · ${nomeMes(V.mes)}`, `<p class="mut">${itens.length} ${itens.length === 1 ? 'gasto' : 'gastos'} no mês, somando <b class="num">${m(tot)}</b>. Toque no gasto para editar.</p>
       ${itens.length ? `<div class="card" style="padding:4px 14px"><ul class="lista">${itens.map(itemLanc).join('')}</ul></div>` : '<p class="mut">Nenhum gasto aqui.</p>'}
