@@ -1121,3 +1121,7 @@ html[data-esquema="escuro"]:not([data-contraste="alto"]) .selo.auto { background
 .linha .l-t .serie-fim b, .linha .l-t .serie-tipo b { display: inline; font-weight: 700; font-size: inherit; }
 .serie-topo b { display: block; }
 .link.perigo { color: var(--vermelho); }
+/* v134: lista de contas do "Mover para Vão acabar" */
+.escolha-serie { display: flex; align-items: center; gap: 14px; cursor: pointer; }
+.escolha-serie input[type=checkbox] { width: 26px; height: 26px; min-height: 0; flex: none; padding: 0; margin: 0; accent-color: var(--azul, #2D4BFF); }
+.escolha-serie .l-t { flex: 1; min-width: 0; }
