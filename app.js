@@ -29,7 +29,7 @@
     ['pessoal', 'empresa'].forEach((p) => {
       const d = (s.dados[p] = Object.assign(vazio(), s.dados[p] || {}));
       /* cor e ícone vão para atributos/HTML: só aceita cor hexadecimal e ícone sem marcação (cópia de segurança de terceiros não injeta nada) */
-      d.contas.forEach((c, i) => { c.cor = F.corSegura(c.cor, CORES[i % CORES.length]); });
+      d.contas.forEach((c, i) => { const b = F.bancoVisual(c.nome); c.cor = F.corSegura(b && b.id === 'mercadopago' ? b.cor : c.cor, CORES[i % CORES.length]); }); /* Mercado Pago é amarelo, mesmo em conta salva antes azul */
       d.cartoes.forEach((c, i) => { const b = F.bancoVisual(c.nome); c.cor = F.corSegura(b ? b.cor : c.cor, CORES[(i + 1) % CORES.length]); }); /* banco reconhecido usa a cor dele */
       (d.lancs || []).forEach(F.restaurarParcela);
       ['despesa', 'receita'].forEach((t) => { ((d.cats && d.cats[t]) || []).forEach((c) => { c.cor = F.corSegura(c.cor, '#94A3B8'); c.icone = F.iconeSeguro(c.icone); }); });

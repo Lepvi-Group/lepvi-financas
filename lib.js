@@ -590,7 +590,7 @@
 
   /* Bancos e carteiras: reconhece pelo nome (mesmo com erro de acento ou nome abreviado) e devolve cor e sigla para o selo. */
   const BANCOS = [
-    ['mercadopago', 'Mercado Pago', /mercado ?pago|mercadopago|\bmeli\b/, '#009EE3', '#FFFFFF', 'MP'],
+    ['mercadopago', 'Mercado Pago', /mercado ?pago|mercadopago|\bmeli\b/, '#FFE600', '#2D3277', 'MP'],
     ['nubank', 'Nubank', /nubank|nu pagamentos|\bnu\b/, '#820AD1', '#FFFFFF', 'Nu'],
     ['itau', 'Itaú', /\bita[uú]\b|itau|personnalite|uniclass/, '#EC7000', '#FFFFFF', 'itaú'],
     ['bradesco', 'Bradesco', /bradesco|\bbrad\b|next/, '#CC092F', '#FFFFFF', 'Bd'],
