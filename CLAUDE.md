@@ -78,3 +78,5 @@ Bases e repositórios de referência da Larissa: consulte a seção "Repositóri
 - v106 (04/12/2026): cartão de banco reconhecido usa sempre a cor do banco (Bradesco vermelho).
 - v107 (05/12/2026): aplicativo instalável sem loja (PWA): ícones PNG, manifesto, botão "Instalar" na entrada e em Mais opções (Android usa beforeinstallprompt; iPhone mostra os passos).
 - v108 (05/12/2026): ícones refeitos em canvas (os PNG da v107 saíram cortados); URL com ?v para o celular buscar de novo.
+- v109 (05/12/2026): ícone do aplicativo com gorro de Natal (scripts/icones.js; DEPOIS DAS FESTAS apagar o bloco do gorro, rodar de novo e subir a versão ?v dos ícones).
+- v109: o aplicativo procura versão nova ao voltar para a tela e recarrega sozinho (fora de formulário e sem salvamento pendente).

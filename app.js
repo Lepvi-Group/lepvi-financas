@@ -2006,7 +2006,7 @@
 
   /* PDF da fatura: lê o texto no próprio aparelho (pdf.js, carregado só quando preciso). Nada do arquivo sai do navegador. */
   async function carregarPdfJs() {
-    if (!window.pdfjsLib) { window.pdfjsLib = await import('./vendor/pdfjs/pdf.min.js?v=108'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js?v=108'; }
+    if (!window.pdfjsLib) { window.pdfjsLib = await import('./vendor/pdfjs/pdf.min.js?v=109'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js?v=109'; }
     return window.pdfjsLib;
   }
   async function lerPDF(bytes) {
@@ -2353,5 +2353,12 @@
   iniciar();
   window.addEventListener('beforeinstallprompt', (ev) => { ev.preventDefault(); pedidoInstalar = ev; });
   window.addEventListener('appinstalled', () => { pedidoInstalar = null; aviso('Aplicativo instalado. Procure o ícone na tela inicial.', 'ok'); });
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  /* aplicativo instalado fica aberto por dias: procura versão nova ao voltar para ele e recarrega sozinho,
+     nunca no meio de um formulário nem com algo ainda por salvar */
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    const tinha = !!navigator.serviceWorker.controller; let nova = false;
+    const aplicar = () => { if (nova && !dlg.open && !enviando && !precisaEnviar) { nova = false; location.reload(); } };
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha) { nova = true; if (document.hidden) aplicar(); } });
+    navigator.serviceWorker.register('sw.js').then((r) => document.addEventListener('visibilitychange', () => { if (!document.hidden) { r.update().catch(() => {}); aplicar(); } })).catch(() => {});
+  }
 })();
