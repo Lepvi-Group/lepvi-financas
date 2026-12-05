@@ -335,7 +335,11 @@
   let autoLancando = false;
   async function autoLancarBanco() {
     if (autoLancando || !USER.logado || !V.rev || !V.rev.length) return;
-    const lista = V.rev.filter((l) => l.origem === 'openfinance'); if (!lista.length) return;
+    const doBanco = V.rev.filter((l) => l.origem === 'openfinance');
+    /* decisão da Larissa: o que sai da conta (Pix enviado, pagamento de conta) ela lança sozinha; só entradas e compras no crédito vêm do banco */
+    const saidas = doBanco.filter((l) => l.tipo === 'despesa' && !l.cartao);
+    if (saidas.length) { const ids = saidas.map((x) => x.id); V.rev = V.rev.filter((x) => !ids.includes(x.id)); api('capturas_resolver', { ids }).catch(() => {}); }
+    const lista = doBanco.filter((l) => !saidas.includes(l)); if (!lista.length) return;
     autoLancando = true;
     try {
       const d = D(); const ids = []; const novos = []; let cartoesNovos = 0; let conciliados = 0;
@@ -368,9 +372,21 @@
       aviso(`${novos.length} lançamento(s) do banco entraram sozinhos${conciliados ? `, ${conciliados} já previstos foram dados como pagos/recebidos` : ''}${cartoesNovos ? ` e ${cartoesNovos} cartão(ões) foram criados` : ''}.`);
     } finally { autoLancando = false; }
   }
+  /* uma vez por conta: oferece tirar as saídas que o banco já tinha lançado sozinho (Pix enviado etc.) */
+  async function limparSaidasDoBanco() {
+    const d = D(); if (!USER.logado || d.limpezaSaidas) return;
+    const sobra = d.lancs.filter((l) => l.tipo === 'despesa' && /banco conectado/i.test(l.nota || '') && !F.ehCartao(l));
+    if (!sobra.length) { d.limpezaSaidas = true; salvar(); return; }
+    const tot = F.arred(sobra.reduce((s, l) => s + l.valor, 0));
+    const ok = await confirmar('Tirar os gastos que vieram do banco?', `Encontrei ${sobra.length} gastos (Pix enviados e pagamentos de conta, ${m(tot)} no total) que o banco lançou sozinho. Como você prefere lançar tudo à mão, posso apagar esses. Não dá para desfazer.`, 'Apagar esses gastos', true);
+    d.limpezaSaidas = true;
+    if (ok) { const ids = new Set(sobra.map((l) => l.id)); d.lancs = d.lancs.filter((l) => !ids.has(l.id)); aviso(`${sobra.length} gastos do banco foram apagados.`); }
+    salvar(); render();
+  }
   async function carregarCapturas() {
     try { const r = await api('capturas'); V.rev = r.capturas || []; V.chave = r.chave || null; } catch (e) { V.rev = V.rev || []; }
     await autoLancarBanco();
+    await limparSaidasDoBanco();
     if (USER.logado && !dlg.open && (V.tela === 'inicio' || V.tela === 'mais')) render();
   }
   const catOpts = (tipo, sel) => catsDe(tipo).filter((c) => c.nome !== 'Cartão').map((c) => `<option value="${esc(c.nome)}" ${c.nome === sel ? 'selected' : ''}>${esc(c.icone)} ${esc(c.nome)}</option>`).join('');
@@ -818,10 +834,15 @@
       return { itens, futuros, prox, base: String(prox.desc).replace(/ \(\d+\/\d+\)$/, '') };
     }).sort((a, b) => a.prox.data.localeCompare(b.prox.data));
     if (!series.length) return '<div class="card vazio"><span class="emoji">🔁</span><p>Aqui aparecem as contas que se repetem, como aluguel, internet e assinaturas. Ao lançar, abra "Mais opções" e escolha "Fixo todo mês" ou "Parcelado".</p><button class="btn" type="button" data-acao="novo">Novo lançamento</button></div>';
-    return `<p class="mut">Suas contas fixas do dia a dia (internet, água, luz, aluguel) e as compras parceladas. Para ver o que vence em cada mês, use a aba <b>A pagar</b>. Ao encerrar uma conta, só os meses ainda não pagos são removidos.</p><div class="card linhas">${series.map((x) => {
-      const info = catInfo(x.prox.categoria, x.prox.tipo); const parc = x.prox.modoSerie === 'parcelado';
-      return `<div class="linha serie-lin"><span class="l-ic" style="background:${info.cor}22">${F.iconeDoNome(x.base, info.icone)}</span><span class="l-t"><b>${esc(x.base)}</b><small>${parc ? 'Parcelado' : 'Conta fixa · ' + ROT_FREQ[x.prox.freq || 'mes']} · <span class="num">${m(x.prox.valor)}</span></small><small class="serie-fim">${!x.futuros.length ? 'Terminou' : parc ? `<b>Faltam ${x.futuros.length}</b> · próximo ${DATA_CURTA(x.prox.data)} · <b>termina em ${esc(MES_ANO(x.itens[x.itens.length - 1].data))}</b>` : `Sem data para acabar · próximo ${DATA_CURTA(x.prox.data)}`}</small>${parc ? progressoSerie(x.itens, hoje) : ''}</span><span class="serie-bt"><button class="btn mini sec" type="button" data-acao="editar" data-id="${x.prox.id}">Editar</button>${x.futuros.length ? `<button class="btn mini sec" type="button" data-acao="encerrar-serie" data-id="${x.prox.serie}">Encerrar</button>` : ''}</span></div>`;
-    }).join('')}</div>`;
+    const linha = (x) => {
+      const info = catInfo(x.prox.categoria, x.prox.tipo); const parc = x.prox.modoSerie === 'parcelado'; const fim = !x.futuros.length;
+      const quando = fim ? 'Terminou' : parc ? `Faltam <b>${x.futuros.length}</b> ${x.futuros.length === 1 ? 'parcela' : 'parcelas'} · próxima em <b>${DATA_CURTA(x.prox.data)}</b> · termina em ${esc(MES_ANO(x.itens[x.itens.length - 1].data))}` : `Próxima em <b>${DATA_CURTA(x.prox.data)}</b> · sem data para acabar`;
+      return `<div class="linha serie-lin${fim ? ' acabou' : ''}"><span class="l-ic" style="background:${info.cor}22">${F.iconeDoNome(x.base, info.icone)}</span><span class="l-t"><span class="serie-topo"><b>${esc(x.base)}</b><span class="num serie-val">${m(x.prox.valor)}</span></span><small class="serie-tipo">${parc ? 'Compra parcelada' : 'Conta fixa · ' + ROT_FREQ[x.prox.freq || 'mes']}${x.prox.auto ? ' · <span class="selo auto">Desconta sozinho</span>' : ''}</small><small class="serie-fim">${quando}</small>${parc ? progressoSerie(x.itens, hoje) : ''}</span><span class="serie-bt"><button class="btn mini sec" type="button" data-acao="editar" data-id="${x.prox.id}">Editar</button>${fim ? '' : `<button class="link" type="button" data-acao="encerrar-serie" data-id="${x.prox.serie}">Encerrar</button>`}</span></div>`;
+    };
+    const ativas = series.filter((x) => x.futuros.length); const acabadas = series.filter((x) => !x.futuros.length);
+    const fixas = ativas.filter((x) => x.prox.modoSerie !== 'parcelado'); const parcs = ativas.filter((x) => x.prox.modoSerie === 'parcelado');
+    const grupo = (t, ajuda, arr) => (arr.length ? `<h2 class="secao">${t} <small class="mut">· ${arr.length}</small></h2>${ajuda ? `<p class="mut">${ajuda}</p>` : ''}<div class="card linhas">${arr.map(linha).join('')}</div>` : '');
+    return `<p class="mut">Contas que se repetem. Para ver o que vence em cada mês, use a aba <b>A pagar</b>. Ao encerrar, só os meses ainda não pagos são removidos.</p>${grupo('Contas fixas', 'Todo mês, sem data para acabar.', fixas)}${grupo('Compras parceladas', 'Acabam sozinhas na última parcela.', parcs)}${acabadas.length ? `<details class="acabadas"><summary>Já terminaram (${acabadas.length})</summary><div class="card linhas">${acabadas.map(linha).join('')}</div></details>` : ''}`;
   }
   function telaLancs() {
     const d = D();
@@ -1139,9 +1160,9 @@
   }
   /* toque numa categoria da Visão do mês: mostra cada gasto dela (os mesmos que somam o valor do mês), com ⋯ para editar ou excluir */
   function formGastosCat(cat) {
-    const d = D(); const itens = d.lancs.filter((l) => l.tipo === 'despesa' && !l.ignorar && l.categoria === cat && F.mesDe(l.data) === V.mes && !(/\bpix\b/i.test(l.desc || '') && /banco conectado/i.test(l.nota || ''))).sort((a, b) => b.data.localeCompare(a.data) || b.valor - a.valor);
+    const d = D(); const itens = d.lancs.filter((l) => l.tipo === 'despesa' && !l.ignorar && l.categoria === cat && F.mesDe(l.data) === V.mes).sort((a, b) => b.data.localeCompare(a.data) || b.valor - a.valor);
     const tot = F.arred(itens.reduce((s, l) => s + l.valor, 0)); const ci = catInfo(cat, 'despesa');
-    abrir(`${ci.icone} ${cat} · ${nomeMes(V.mes)}`, `<p class="mut">${itens.length} ${itens.length === 1 ? 'gasto' : 'gastos'} no mês que você lançou, somando <b class="num">${m(tot)}</b>. Os Pix que saem direto do banco não entram aqui. Toque no gasto para editar.</p>
+    abrir(`${ci.icone} ${cat} · ${nomeMes(V.mes)}`, `<p class="mut">${itens.length} ${itens.length === 1 ? 'gasto' : 'gastos'} no mês, somando <b class="num">${m(tot)}</b>. Toque no gasto para editar.</p>
       ${itens.length ? `<div class="card" style="padding:4px 14px"><ul class="lista">${itens.map(itemLanc).join('')}</ul></div>` : '<p class="mut">Nenhum gasto aqui.</p>'}
       <div class="botoes rodape-form"><button class="btn sec" type="button" data-fechar>Fechar</button></div>`);
   }

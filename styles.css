@@ -1105,3 +1105,15 @@ dialog .item .txt strong { white-space: normal; overflow: visible; text-overflow
 .vm-linha.paga { box-shadow: inset 4px 0 0 var(--verde); border-radius: 12px; }
 .vm-linha.paga .vm-ic { background: #D9F2EA !important; }
 html[data-esquema="escuro"]:not([data-contraste="alto"]) .selo.auto { background: rgba(79,209,165,.16); color: #4FD1A5; }
+
+/* v120: Recorrentes mais claro */
+.serie-topo { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.serie-topo b { font-size: 17px; overflow-wrap: anywhere; }
+.serie-val { font-weight: 700; white-space: nowrap; }
+.serie-tipo { display: block; color: var(--suave); font-size: 14px; margin-top: 2px; }
+.serie-lin { align-items: flex-start; }
+.serie-lin .l-t { flex: 1 1 220px; min-width: 0; }
+.serie-bt { flex-direction: column; align-items: stretch; gap: 4px; }
+.serie-lin.acabou, .serie-lin.acabada { opacity: .75; }
+.acabadas { margin: 14px 0; } .acabadas summary { font-weight: 600; min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+@media (max-width: 520px) { .serie-lin { flex-wrap: wrap; } .serie-bt { flex-direction: row; width: 100%; justify-content: flex-end; } }

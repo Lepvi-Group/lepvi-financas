@@ -90,3 +90,4 @@ Bases e repositórios de referência da Larissa: consulte a seção "Repositóri
 - v117 (05/12/2026): Visão do mês lista TODAS as categorias de gasto (antes cortava em 5).
 - v118 (05/12/2026): busca em Lançamentos ignora acento, exige todas as palavras e mostra contagem/estado vazio com "Limpar a busca"; Visão do mês ganhou "Faturas de cartão" (vencem no mês, toque abre a fatura).
 - v119 (05/12/2026): despesa pode ser "Descontado sozinho" (campo `auto`, para consignado/débito automático): vira paga sozinha no dia (`renovarFixas`), selo "Desconta sozinho"; fatura paga em verde ("✓ Paga") na Visão do mês.
+- v120 (05/12/2026): Open Finance não lança mais saída de conta (Pix enviado, pagamento de conta; só entradas e compras no crédito); limpeza única com confirmação (`limpezaSaidas`) apaga as saídas que o banco já tinha lançado; Recorrentes agrupada em Contas fixas / Compras parceladas / Já terminaram.
