@@ -261,7 +261,7 @@
   function pedirNovoAceite() {
     return new Promise((ok) => {
       abrir('Atualizamos os nossos termos', `<p class="rep-resumo">Para continuar, leia e aceite a nova versão dos <a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a> e da <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</p>
-        <p class="mut">O que mudou: o nome do nosso encarregado de dados, a base legal da conexão com o banco e do espaço compartilhado (o seu consentimento), a leitura de prints e fotos de fatura no seu aparelho e onde achar "Baixar meus dados" e "Excluir meu cadastro".</p>
+        <p class="mut">O que mudou: a base legal da conexão com o banco e do espaço compartilhado (o seu consentimento), a leitura de prints e fotos de fatura no seu aparelho e onde achar "Baixar meus dados" e "Excluir meu cadastro".</p>
         <div class="botoes rodape-form"><button class="btn sec" type="button" data-fechar>Agora não</button><button class="btn" type="submit">Li e concordo</button></div>`,
       async () => { try { const r = await api('aceitar_termos', { aceite: true }); USER.info = r.usuario; aviso('Obrigado! Aceite registrado.'); } catch (e) { aviso(e.message); } });
       dlg.addEventListener('close', () => ok(), { once: true });
