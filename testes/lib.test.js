@@ -371,3 +371,10 @@ test('parcela na descrição e conciliação com o que já estava lançado', () 
   assert.equal(F.conciliar(prev, { tipo: 'receita', conta: 'banco', valor: 5000, data: '2026-12-20' }), null);
   assert.equal(F.conciliar(prev, { tipo: 'despesa', conta: 'banco', valor: 5000, data: '2026-12-05' }), null);
 });
+
+test('fatura do Mercado Pago: coluna ao lado não vira valor e parcela colada no nome é lida', () => {
+  const r = F.lerFaturaPDF(['Total a pagar R$ 171,52', '05/11 JIM COM SOARES E OLI05/05 ALFENAS 59,78', '10/11 SUPERMERCADO NOBRE L03/03 ALFENAS 111,74 Saque R$ 2.160,00 R$ 0,00']);
+  assert.deepEqual(r.map((x) => x.valor), [59.78, 111.74]);
+  assert.deepEqual(r.map((x) => x.parcela), [{ n: 5, de: 5 }, { n: 3, de: 3 }]);
+  assert.equal(r[1].desc, 'SUPERMERCADO NOBRE L ALFENAS'); assert.equal(r.total, 171.52);
+});

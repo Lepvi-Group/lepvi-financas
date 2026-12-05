@@ -62,3 +62,4 @@ Bases e repositórios de referência da Larissa: consulte a seção "Repositóri
 - v90: pdf.js atualizado para 4.10.38 (build legacy; a 3.11 tinha a falha CVE-2024-4367). Os arquivos .mjs ficam salvos como .js (tipo certo no servidor) e carregam por import().
 - v91: ao importar fatura de cartão a pessoa escolhe o mês dela (`mesfat`); compras fora desse mês são movidas para dentro (`dataNaFatura`), com a data original na nota.
 - v92: na importação da fatura a pessoa diz se já pagou (e de qual conta); "Já paguei" dá baixa na fatura inteira e cria o pagamento uma vez só. Parcelas futuras continuam a pagar.
+- v93: leitor de PDF ignora coluna ao lado e lê parcela colada (Mercado Pago), compara a soma com o total do PDF; tela "Conferir a fatura" só com cartões; botão "Apagar as compras desta fatura"; Lançamentos com blocos coloridos (falta x pago).

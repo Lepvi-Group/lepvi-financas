@@ -1001,3 +1001,11 @@ html[data-esquema="escuro"]:not([data-contraste="alto"]) .pl-ok { color: #0E2A20
 .envio-txt .secao, .envio-txt p { margin: 0; }
 .envio-pdf .btn { cursor: pointer; }
 label.rap { cursor: pointer; }
+/* Lançamentos: o que falta x o que já foi */
+.faixa { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 14px; margin: 14px 0 6px; color: #fff; }
+.faixa h2 { margin: 0; font-size: 17px; } .faixa small { opacity: .9; } .faixa > div { flex: 1; min-width: 0; } .faixa > b { font-size: 19px; white-space: nowrap; }
+.faixa-ic { font-size: 22px; }
+.faixa.pend { background: var(--ambar); } .faixa.feito { background: var(--verde); margin-top: 28px; }
+.bloco-pend .card { border-left: 5px solid var(--ambar); }
+.bloco-feito .card { border-left: 5px solid var(--verde); background: #F3FAF7; }
+html[data-tema="escuro"] .bloco-feito .card, html[data-contraste="alto"] .bloco-feito .card { background: var(--branco); }

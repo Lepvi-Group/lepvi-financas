@@ -750,7 +750,9 @@
     /* o que ainda falta pagar ou receber vem primeiro, do vencimento mais próximo para o mais distante; o que já foi vem depois, do mais recente para o mais antigo */
     const pend = l.filter((x) => !x.pago && x.tipo !== 'transf' && !F.ehCartao(x)); const feitos = l.filter((x) => !pend.includes(x));
     if (!pend.length) return blocoDias(feitos, ord);
-    return `<h2 class="secao">Falta pagar ou receber <small class="mut">· o que vence primeiro vem primeiro</small></h2>${blocoDias(pend, true)}${feitos.length ? `<h2 class="secao">Já pagos e recebidos</h2>${blocoDias(feitos, ord)}` : ''}`;
+    const total = (arr) => F.arred(arr.filter((x) => x.tipo !== 'transf').reduce((t, x) => t + (x.tipo === 'receita' ? x.valor : -x.valor), 0));
+    const faixa = (cls, ic, tit, sub, arr) => `<div class="faixa ${cls}"><span class="faixa-ic" aria-hidden="true">${ic}</span><div><h2>${tit}</h2><small>${arr.length} ${arr.length === 1 ? 'lançamento' : 'lançamentos'}${sub}</small></div><b class="num">${m(total(arr))}</b></div>`;
+    return `<section class="bloco-pend">${faixa('pend', '⏳', 'Falta pagar ou receber', ' · o que vence primeiro vem primeiro', pend)}${blocoDias(pend, true)}</section>${feitos.length ? `<section class="bloco-feito">${faixa('feito', '✅', 'Já pagos e recebidos', '', feitos)}${blocoDias(feitos, ord)}</section>` : ''}`;
   }
   function listaSeries() {
     const d = D(); const hoje = F.hojeISO(); const mapa = {};
@@ -825,7 +827,7 @@
     <div class="mes"><button type="button" data-acao="fmes" data-d="-1" aria-label="Fatura anterior">‹</button><strong>Fatura de ${esc(MES_CURTO(V.fmes))}/${V.fmes.slice(0, 4)}</strong><button type="button" data-acao="fmes" data-d="1" aria-label="Próxima fatura">›</button></div>
     <section class="card"><div class="sec-h"><div><small>Valor da fatura</small><b class="num" style="font-size:28px;font-weight:600;display:block">${m(total)}</b></div>${status}</div>
       <p style="margin:6px 0 2px"><b>${avisoVenc}</b></p><p class="mut" style="margin:0 0 12px">${avisoFecha}</p>
-      <div class="botoes">${f && !f.paga ? `<button class="btn" type="button" data-acao="pagar-fatura" data-id="${c.id}|${V.fmes}">Pagar fatura</button>` : ''}<button class="btn sec" type="button" data-acao="novo-no-cartao" data-id="${c.id}">Nova compra</button><button class="btn sec" type="button" data-acao="editar-cartao" data-id="${c.id}">Editar</button></div></section>
+      <div class="botoes">${f && !f.paga ? `<button class="btn" type="button" data-acao="pagar-fatura" data-id="${c.id}|${V.fmes}">Pagar fatura</button>` : ''}<button class="btn sec" type="button" data-acao="novo-no-cartao" data-id="${c.id}">Nova compra</button><button class="btn sec" type="button" data-acao="editar-cartao" data-id="${c.id}">Editar</button>${itens.length ? `<button class="link" type="button" data-acao="apagar-fatura" data-id="${c.id}|${V.fmes}">Apagar as compras desta fatura</button>` : ''}</div></section>
     ${(() => { const prox = todas.filter((x) => x.cartaoId === c.id && x.mes > V.fmes && !x.paga).slice(0, 6); if (!prox.length) return ''; return `<section class="card"><h2 class="secao" style="margin-top:0">Próximas faturas (parcelas e compras já lançadas)</h2><ul class="lista">${prox.map((x) => { const np = x.itens.filter((l) => l.modoSerie === 'parcelado').length; return `<li style="padding:8px 0"><div class="vm-par"><span>${esc(MES_CURTO(x.mes))}/${x.mes.slice(0, 4)} · vence ${DATA_CURTA(x.vencimento)}${np ? ` <small class="mut">(${np} ${np === 1 ? 'parcela' : 'parcelas'})</small>` : ''}</span><b class="num">${m(x.total)}</b></div></li>`; }).join('')}</ul></section>`; })()}
     ${cats.length ? `<section class="card"><h2 class="secao" style="margin-top:0">Onde esta fatura foi gasta</h2>${cats.map(([nome, v]) => { const i = catInfo(nome, 'despesa'); const pc = total ? Math.round((v / total) * 100) : 0; return `<div style="margin:8px 0"><div class="vm-par"><span>${i.icone} ${esc(nome)}</span><span class="num">${m(v)} · ${pc}%</span></div><div class="barra ok" style="margin-top:4px"><i style="width:${pc}%"></i></div></div>`; }).join('')}</section>` : ''}
     ${itens.length ? `<div class="card" style="padding:4px 14px"><ul class="lista">${itens.map(itemLanc).join('')}</ul></div>` : `<div class="card vazio"><span class="emoji">🧾</span><p>Nenhuma compra nesta fatura. Lance uma compra no cartão ou importe o extrato do banco em Mais opções.</p><button class="btn" type="button" data-acao="novo-no-cartao" data-id="${c.id}">Lançar compra no ${esc(c.nome)}</button></div>`}`;
@@ -1429,6 +1431,18 @@
     });
   }
 
+  /* para refazer uma importação que saiu errada: tira as compras desta fatura e o pagamento dela (as parcelas dos outros meses ficam) */
+  function apagarFatura(id) {
+    const d = D(); const [cid, mes] = id.split('|'); const c = d.cartoes.find((x) => x.id === cid);
+    const f = F.faturas(d.lancs, d.cartoes).find((x) => x.cartaoId === cid && x.mes === mes); if (!f || !c) return;
+    const series = new Set(f.itens.map((x) => x.serie).filter(Boolean));
+    abrir('Apagar as compras desta fatura?', `<p>${f.itens.length} ${f.itens.length === 1 ? 'compra' : 'compras'} de ${esc(c.nome)} (${F.brl(f.total)}) e o pagamento desta fatura serão apagados${series.size ? ', junto com as parcelas futuras dessas compras' : ''}. Não dá para desfazer.</p><div class="botoes rodape-form"><button class="btn sec" type="button" data-fechar>Cancelar</button><button class="btn" type="submit">Apagar</button></div>`,
+    () => {
+      const ids = new Set(f.itens.map((x) => x.id)); const desde = f.itens.map((x) => x.data).sort()[0]; const nome = `Fatura ${c.nome} ${mes.slice(5)}/${mes.slice(0, 4)}`;
+      const fora = d.lancs.filter((x) => ids.has(x.id) || (series.has(x.serie) && x.data >= desde) || (x.desc === nome && x.categoria === 'Cartão'));
+      soltarAnexos(fora); d.lancs = d.lancs.filter((x) => !fora.includes(x)); salvar(); render(); aviso('Compras apagadas. Pode importar a fatura de novo.');
+    });
+  }
   function formOrc(cat) {
     const d = D(); const lista = catsDe('despesa').filter((c) => c.nome !== 'Cartão');
     abrir('Limite por categoria', `${campo('Categoria', radios('categoria', lista.map((c) => [c.nome, c.nome, c.icone]), cat || lista[0].nome, 'cats'))}
@@ -1908,7 +1922,7 @@
 
   /* PDF da fatura: lê o texto no próprio aparelho (pdf.js, carregado só quando preciso). Nada do arquivo sai do navegador. */
   async function carregarPdfJs() {
-    if (!window.pdfjsLib) { window.pdfjsLib = await import('./vendor/pdfjs/pdf.min.js?v=92'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js?v=92'; }
+    if (!window.pdfjsLib) { window.pdfjsLib = await import('./vendor/pdfjs/pdf.min.js?v=93'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js?v=93'; }
     return window.pdfjsLib;
   }
   async function lerPDF(bytes) {
@@ -1939,16 +1953,23 @@
     const meses = [...new Set(Array.from({ length: 16 }, (_, i) => F.somaMes(F.mesDe(F.hojeISO()), 3 - i)).concat(mesIni))].sort().reverse();
     const opcCat = (tipo, sel) => catsDe(tipo).filter((c) => c.nome !== 'Cartão').map((c) => `<option value="${esc(c.nome)}" ${c.nome === sel ? 'selected' : ''}>${esc(c.icone)} ${esc(c.nome)}</option>`).join('');
     const linhas = lista.map((l, i) => { const sug = F.sugerirCategoria(l.desc, l.tipo, d.lancs); return `<div class="imp-lin"><label class="imp-sel"><input type="checkbox" name="sel-${i}" checked aria-label="Importar ${esc(l.desc)}"><span class="imp-d"><b>${esc(l.desc)}${l.parcela ? ` <span class="selo">${l.parcela.n}/${l.parcela.de}</span>` : ''}</b><small>${DATA_CURTA(l.data)} · <span class="num ${l.tipo === 'receita' ? 'pos' : 'neg'}">${l.tipo === 'receita' ? '+' : '−'} ${F.brl(l.valor)}</span></small></span></label><select name="cat-${i}" aria-label="Categoria de ${esc(l.desc)}">${opcCat(l.tipo, sug)}</select></div>`; }).join('');
-    abrir(`Importar ${lista.length} lançamentos`, `<p class="mut">Revise antes de importar. Sugerimos a categoria pelo seu histórico e por palavras comuns (mercado, posto, farmácia…). Desmarque o que não quiser. Itens repetidos são ignorados.</p>
-      ${lido.cartao ? '<p class="mut">Este arquivo é uma <b>fatura de cartão</b>: escolha o cartão abaixo.</p>' : ''}
-      ${(() => { const ds = lista.filter((x) => x.tipo === 'despesa'); const tot = F.arred(ds.reduce((t, x) => t + x.valor, 0)); const pa = ds.filter((x) => x.parcela); const falta = F.arred(pa.reduce((t, x) => t + x.valor * (x.parcela.de - x.parcela.n), 0)); return `<div class="rep-resumo"><b>${ds.length} compras, total ${F.brl(tot)}</b>${pa.length ? `<br>${pa.length} parceladas. Ainda faltam ${F.brl(falta)} em parcelas nas próximas faturas.` : ''}${lido.vencimento ? `<br>Fatura com vencimento em ${DATA_CURTA(lido.vencimento)}.` : ''}</div>`; })()}
-      ${lido.cartao && d.cartoes.length ? campo('De que mês é esta fatura? (mês do vencimento)', `<select name="mesfat">${meses.map((x) => `<option value="${x}" ${x === mesIni ? 'selected' : ''}>${esc(nomeMes(x))}</option>`).join('')}</select>`) : ''}
-      ${lido.cartao && d.cartoes.length ? `${campo('Você já pagou esta fatura?', radios('paga', [['nao', 'Ainda não'], ['sim', 'Já paguei']], 'nao'))}${campo('Se já pagou, de qual conta saiu o dinheiro', radios('pagou', d.contas.map((x) => [x.id, x.nome]), d.contas[0].id))}` : ''}
-      ${lista.some((x) => x.parcela) ? troca('futuras', 'Já lançar as parcelas que faltam nas próximas faturas', true) : ''}
-      ${campo('Importar para', radios('conta', contas, inicial))}
-      ${troca('inverter', 'Neste arquivo as compras do cartão aparecem como valores positivos', false)}
+    const fatura = !!(lido.cartao && d.cartoes.length);
+    const soma = F.arred(lista.filter((x) => x.tipo === 'despesa').reduce((t, x) => t + x.valor, 0));
+    const pa = lista.filter((x) => x.tipo === 'despesa' && x.parcela); const falta = F.arred(pa.reduce((t, x) => t + x.valor * (x.parcela.de - x.parcela.n), 0));
+    const dif = lido.total ? F.arred(lido.total - soma) : 0;
+    const resumo = `<div class="rep-resumo"><b>${lista.length} ${lista.length === 1 ? 'item lido' : 'itens lidos'}, somando ${F.brl(soma)}</b>${pa.length ? `<br>${pa.length} parceladas. Ainda faltam ${F.brl(falta)} nas próximas faturas.` : ''}</div>${dif ? `<p class="erro-dlg" role="alert">Atenção: o PDF diz que o total é ${F.brl(lido.total)}, mas li ${F.brl(soma)} (diferença de ${F.brl(Math.abs(dif))}). Confira os itens abaixo antes de importar.</p>` : lido.total ? '<p class="erro-dlg ok" role="status">A soma bate com o total da fatura.</p>' : ''}`;
+    const destino = fatura
+      ? campo('1. De qual cartão é esta fatura?', radios('conta', d.cartoes.map((c) => ['c:' + c.id, '💳 ' + c.nome]), inicial))
+        + campo('2. De que mês ela é? (mês do vencimento)', `<select name="mesfat">${meses.map((x) => `<option value="${x}" ${x === mesIni ? 'selected' : ''}>${esc(nomeMes(x))}</option>`).join('')}</select>`)
+        + campo('3. Você já pagou?', radios('paga', [['nao', 'Ainda não'], ['sim', 'Já paguei']], 'nao'))
+        + `<div data-pagou hidden>${campo('De qual conta saiu o dinheiro?', radios('pagou', d.contas.map((x) => [x.id, x.nome]), d.contas[0].id))}</div>`
+      : campo('De qual conta é este extrato?', radios('conta', contas, inicial));
+    abrir(fatura ? 'Conferir a fatura' : `Importar ${lista.length} lançamentos`, `${resumo}${destino}
+      ${lista.some((x) => x.parcela) ? troca('futuras', 'Já lançar as parcelas que faltam nos próximos meses', true) : ''}
+      ${pronto ? '' : troca('inverter', 'Neste arquivo as compras do cartão aparecem como valores positivos', false)}
+      <h3 class="vm-tit">Confira os itens</h3><p class="mut">Desmarque o que não for compra. Repetidos são ignorados.</p>
       <div class="card linhas imp-lista">${linhas}</div>
-      <div class="botoes rodape-form"><button class="btn sec" type="button" data-fechar>Cancelar</button><button class="btn" type="submit">Importar selecionados</button></div>`,
+      <div class="botoes rodape-form"><button class="btn sec" type="button" data-fechar>Cancelar</button><button class="btn" type="submit">Importar</button></div>`,
     (fd) => {
       const conta = fd.get('conta'); const cartao = F.ehCartao({ conta }); const inverter = !!fd.get('inverter');
       /* Repetido: mesmo código do banco (ref/FITID) na mesma conta; sem código, mesma data, valor, descrição e conta.
@@ -1991,7 +2012,7 @@
         }
       }
       salvar(); render(); aviso(`${n} lançamentos importados${ignorados ? ` (${ignorados} repetidos ignorados)` : ''}.`);
-    });
+    }, (f) => { const p = f.querySelector('[data-pagou]'); if (p) f.querySelectorAll('input[name=paga]').forEach((r) => r.addEventListener('change', () => { p.hidden = f.paga.value !== 'sim'; })); });
   }
 
   /* ---------- exemplo ---------- */
@@ -2137,6 +2158,7 @@
       'editar-conta-1': () => formConta(d.contas[0]),
       pagar: () => pagarItem(t.dataset.tipo, id),
       'pagar-fatura': () => formPagarFatura(id),
+      'apagar-fatura': () => apagarFatura(id),
       'novo-orc': () => formOrc(),
       'editar-orc': () => formOrc(id),
       'novo-obj': () => formObj(),

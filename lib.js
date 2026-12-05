@@ -678,7 +678,7 @@
 
   /* "LOJA X PARC 03/10", "Loja X 3/10", "Loja X Parcela 3 de 10" → { base: 'LOJA X', n: 3, de: 10 }. Sem parcela: null. */
   function parcelaDaDescricao(desc) {
-    const t = String(desc || ''); const pm = t.match(/\b(?:parc(?:ela)?\.?\s*)?(\d{1,2})\s*(?:\/|de)\s*(\d{1,2})\b/i);
+    const t = String(desc || ''); const pm = t.match(/(?:\bparc(?:ela)?\.?\s*)?(?<![\d\/])(\d{1,2})\s*(?:\/|\bde\b)\s*(\d{1,2})(?![\d\/])/i); /* o Mercado Pago cola no nome: "LOJA03/05" */
     if (!pm) return null; const n = Number(pm[1]); const de = Number(pm[2]);
     if (de < 2 || de > 60 || n < 1 || n > de) return null;
     return { base: t.replace(pm[0], ' ').replace(/\s+/g, ' ').replace(/^[-–·\s]+|[-–·\s]+$/g, ''), n, de };
@@ -711,6 +711,9 @@
       else { m = l.match(/^(\d{1,2})\s+(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\.?\s+/i); if (m) { dia = Number(m[1]); mes = MESES_ABREV[m[2].toLowerCase()]; ano = 0; } }
       if (!m || dia < 1 || dia > 31 || mes < 1 || mes > 12) return;
       l = l.slice(m[0].length);
+      /* texto de outra coluna do PDF na mesma altura (ex.: quadro "Saque R$ 2.160,00"): vale só até o primeiro valor */
+      const p1 = l.match(/\d{1,3}(?:\.\d{3})*,\d{2}(?:\s*(?:-|CR)\b)?/);
+      if (p1 && /[a-zà-ú]{3}/i.test(l.slice(p1.index + p1[0].length))) l = l.slice(0, p1.index + p1[0].length);
       const v = l.match(/(-|−)?\s*(?:R\$\s*)?(-|−)?\s*(\d{1,3}(?:\.\d{3})*,\d{2})\s*(-|CR|C)?\s*$/);
       if (!v) return;
       const valor = numeroBR(v[3]); if (!valor) return;
@@ -724,7 +727,8 @@
       const data = `${ano}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
       lista.push({ data, desc: desc.slice(0, 80), valor: Math.abs(valor), tipo: credito ? 'receita' : 'despesa', ...(parcela ? { parcela } : {}) });
     });
-    lista.cartao = true; lista.vencimento = vencimento;
+    const mt = txt.match(/(?:total a pagar|total da (?:sua )?fatura|total desta fatura|valor da fatura)[^\d\n]{0,30}(?:\n[^\d\n]{0,30})?(\d{1,3}(?:\.\d{3})*,\d{2})/i);
+    lista.cartao = true; lista.vencimento = vencimento; lista.total = mt ? numeroBR(mt[1]) : undefined;
     return lista;
   }
 
