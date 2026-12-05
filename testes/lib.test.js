@@ -407,3 +407,14 @@ test('limite disponível considera o ajuste informado pelo banco', () => {
   const l = [{ tipo: 'despesa', conta: 'c:x', valor: 1849.64, pago: false }];
   assert.strictEqual(F.disponivel(l, c), 3475.48);
 });
+
+test('fatura em PDF traz limite, disponível, fechamento e situação', () => {
+  const r = F.lerFaturaPDF(['Vencimento 14/12/2026', 'Dia de fechamento: 9', 'Limite total do cartão: R$ 5.100,00', 'Limite disponível: R$ 3.475,48', 'Situação: fatura paga', '16/11 GOL 01/03 319,84']);
+  assert.deepStrictEqual([r.length, r.fechamento, r.limite, r.disponivel, r.paga], [1, 9, 5100, 3475.48, true]);
+});
+
+test('compra no cartão aparece no mês em que a fatura vence', () => {
+  const c = [{ id: 'b', fechamento: 2, vencimento: 10 }];
+  assert.strictEqual(F.dataVista({ conta: 'c:b', tipo: 'despesa', data: '2026-12-23' }, c), '2027-01-10');
+  assert.strictEqual(F.dataVista({ conta: 'x', tipo: 'despesa', data: '2026-12-23' }, c), '2026-12-23');
+});

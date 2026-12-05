@@ -771,14 +771,14 @@
 
   function listaLancs() {
     const d = D();
-    let l = d.lancs.filter((x) => F.mesDe(x.data) === V.mes);
+    const dv = (x) => F.dataVista(x, d.cartoes); let l = d.lancs.filter((x) => F.mesDe(dv(x)) === V.mes);
     if (V.filtro !== 'todos') l = l.filter((x) => x.tipo === V.filtro);
     const q = V.q.trim().toLowerCase();
     if (q) l = l.filter((x) => `${x.desc} ${x.categoria} ${nomeConta(x.conta)} ${(x.tags || []).join(' ')}`.toLowerCase().includes(q));
     if (!l.length) return '<div class="card vazio"><span class="emoji">🗒️</span><p>Nenhum lançamento aqui.</p><button class="btn" type="button" data-acao="novo">Novo lançamento</button></div>';
     const ord = S.ordem === 'asc';
     const blocoDias = (arr, crescente) => {
-      const dias = {}; arr.sort((a, b) => (crescente ? a.data.localeCompare(b.data) : b.data.localeCompare(a.data))).forEach((x) => { (dias[x.data] = dias[x.data] || []).push(x); });
+      const dias = {}; arr.sort((a, b) => (crescente ? dv(a).localeCompare(dv(b)) : dv(b).localeCompare(dv(a))) || b.data.localeCompare(a.data)).forEach((x) => { (dias[dv(x)] = dias[dv(x)] || []).push(x); });
       return Object.entries(dias).map(([dia, itens]) => {
         const t = F.arred(itens.filter((x) => x.tipo !== 'transf' && !x.ignorar).reduce((s, x) => s + (x.tipo === 'receita' ? x.valor : -x.valor), 0));
         const saldoDia = S.saldoDiario ? ` <small class="mut">· saldo ${m(F.saldoAteDia(d.lancs, d.contas, dia))}</small>` : '';
@@ -1992,7 +1992,7 @@
 
   /* PDF da fatura: lê o texto no próprio aparelho (pdf.js, carregado só quando preciso). Nada do arquivo sai do navegador. */
   async function carregarPdfJs() {
-    if (!window.pdfjsLib) { window.pdfjsLib = await import('./vendor/pdfjs/pdf.min.js?v=104'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js?v=104'; }
+    if (!window.pdfjsLib) { window.pdfjsLib = await import('./vendor/pdfjs/pdf.min.js?v=105'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js?v=105'; }
     return window.pdfjsLib;
   }
   async function lerPDF(bytes) {
@@ -2020,7 +2020,7 @@
     const bancoLido = lido.banco ? F.BANCOS.find((b) => b[0] === lido.banco) : null;
     const doBanco = bancoLido && d.cartoes.find((c) => { const v = F.bancoVisual(c.nome); return v && v.id === bancoLido[0]; });
     const inicial = !lido.cartao ? contas[0][0] : doBanco ? 'c:' + doBanco.id : bancoLido || !d.cartoes.length ? 'novo' : 'c:' + (d.cartoes.some((c) => c.id === V.cartao) ? V.cartao : d.cartoes[0].id);
-    const diaVenc = lido.vencimento ? Number(lido.vencimento.slice(8, 10)) : 10; const diaFecha = ((diaVenc - 8 + 29) % 30) + 1;
+    const diaVenc = lido.vencimento ? Number(lido.vencimento.slice(8, 10)) : 10; const diaFecha = lido.fechamento || ((diaVenc - 8 + 29) % 30) + 1;
     /* a pessoa diz de que mês é a fatura; começa no vencimento lido do arquivo ou no mês que está na tela */
     const mesIni = lido.vencimento ? lido.vencimento.slice(0, 7) : V.fmes || F.mesDe(F.hojeISO());
     const meses = [...new Set(Array.from({ length: 16 }, (_, i) => F.somaMes(F.mesDe(F.hojeISO()), 3 - i)).concat(mesIni))].sort().reverse();
@@ -2031,12 +2031,13 @@
     const pa = lista.filter((x) => x.tipo === 'despesa' && x.parcela); const falta = F.arred(pa.reduce((t, x) => t + x.valor * (x.parcela.de - x.parcela.n), 0));
     const creditos = F.arred(lista.filter((x) => x.tipo === 'receita').reduce((t, x) => t + x.valor, 0));
     const dif = lido.total ? F.arred(lido.total - (soma - creditos)) : 0;
-    const resumo = `<div class="rep-resumo"><b>${lista.length} ${lista.length === 1 ? 'item lido' : 'itens lidos'}, somando ${F.brl(soma)}</b>${pa.length ? `<br>${pa.length} parceladas. Ainda faltam ${F.brl(falta)} nas próximas faturas.` : ''}</div>${dif ? `<p class="erro-dlg" role="alert">Atenção: o PDF diz que o total é ${F.brl(lido.total)}, mas li ${F.brl(soma - creditos)}${creditos ? ` (compras menos ${F.brl(creditos)} de créditos)` : ''} (diferença de ${F.brl(Math.abs(dif))}). Confira os itens abaixo antes de importar.</p>` : lido.total ? '<p class="erro-dlg ok" role="status">A soma bate com o total da fatura.</p>' : ''}`;
+    const dadosCartao = lido.limite ? `<br>Do arquivo: limite ${F.brl(lido.limite)}${lido.disponivel !== undefined ? `, disponível ${F.brl(lido.disponivel)}` : ''}${lido.fechamento ? `, fecha dia ${lido.fechamento}` : ''}. O cartão será atualizado.` : '';
+    const resumo = `<div class="rep-resumo"><b>${lista.length} ${lista.length === 1 ? 'item lido' : 'itens lidos'}, somando ${F.brl(soma)}</b>${pa.length ? `<br>${pa.length} parceladas. Ainda faltam ${F.brl(falta)} nas próximas faturas.` : ''}${dadosCartao}</div>${dif ? `<p class="erro-dlg" role="alert">Atenção: o PDF diz que o total é ${F.brl(lido.total)}, mas li ${F.brl(soma - creditos)}${creditos ? ` (compras menos ${F.brl(creditos)} de créditos)` : ''} (diferença de ${F.brl(Math.abs(dif))}). Confira os itens abaixo antes de importar.</p>` : lido.total ? '<p class="erro-dlg ok" role="status">A soma bate com o total da fatura.</p>' : ''}`;
     const destino = fatura
       ? campo('1. De qual banco é esta fatura?', radios('conta', d.cartoes.map((c) => ['c:' + c.id, '💳 ' + c.nome]).concat([['novo', '➕ Outro banco']]), inicial))
         + `<div data-novo ${inicial === 'novo' ? '' : 'hidden'}>${campo('Qual banco?', `<select name="banco">${F.BANCOS.map((b) => `<option value="${b[0]}" ${bancoLido && b[0] === bancoLido[0] ? 'selected' : ''}>${esc(b[1])}</option>`).join('')}</select>`)}<div class="duas">${campo('Dia que fecha', `<input name="fecha" type="number" min="1" max="31" inputmode="numeric" value="${diaFecha}">`)}${campo('Dia que vence', `<input name="vence" type="number" min="1" max="31" inputmode="numeric" value="${diaVenc}">`)}</div></div>`
         + campo('2. De que mês ela é? (mês do vencimento)', `<select name="mesfat">${meses.map((x) => `<option value="${x}" ${x === mesIni ? 'selected' : ''}>${esc(nomeMes(x))}</option>`).join('')}</select>`)
-        + campo('3. Você já pagou?', radios('paga', [['nao', 'Ainda não'], ['sim', 'Já paguei']], 'nao'))
+        + campo('3. Você já pagou?', radios('paga', [['nao', 'Ainda não'], ['sim', 'Paguei agora'], ['fora', 'Já paguei, não mexer no saldo']], lido.paga ? 'fora' : 'nao'))
         + `<div data-pagou hidden>${campo('De qual conta saiu o dinheiro?', radios('pagou', d.contas.map((x) => [x.id, x.nome]), d.contas[0].id))}</div>`
       : campo('De qual conta é este extrato?', radios('conta', contas, inicial));
     abrir(fatura ? 'Conferir a fatura' : `Importar ${lista.length} lançamentos`, `${resumo}${destino}
@@ -2094,6 +2095,11 @@
             if (!d.lancs.some((x) => x.desc === nome && x.categoria === 'Cartão')) d.lancs.push({ id: uid(), tipo: 'despesa', desc: nome, valor: f.total, data: F.hojeISO(), categoria: 'Cartão', conta: fd.get('pagou'), pago: true, ignorar: true, boleto: false });
           }
         }
+      }
+      if (cartao) {
+        const c = d.cartoes.find((x) => x.id === F.idCartao({ conta }));
+        if (fd.get('paga') === 'fora') { const f = F.faturas(d.lancs, d.cartoes).find((x) => x.cartaoId === c.id && x.mes === fd.get('mesfat')); if (f) f.itens.forEach((x) => { x.pago = true; }); }
+        if (lido.limite) { c.limite = lido.limite; if (lido.fechamento) c.fechamento = lido.fechamento; if (lido.vencimento) c.vencimento = diaVenc; if (lido.disponivel !== undefined) c.ajuste = F.arred(lido.disponivel - (c.limite - F.limiteUsado(d.lancs, c.id))); }
       }
       salvar(); render(); aviso(`${n} lançamentos importados${ignorados ? ` (${ignorados} repetidos ignorados)` : ''}.`);
     }, (f) => { const nv = f.querySelector('[data-novo]'); if (nv) f.querySelectorAll('input[name=conta]').forEach((r) => r.addEventListener('change', () => { nv.hidden = (f.querySelector('input[name=conta]:checked') || {}).value !== 'novo'; }));

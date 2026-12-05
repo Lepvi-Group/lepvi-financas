@@ -74,3 +74,4 @@ Bases e repositórios de referência da Larissa: consulte a seção "Repositóri
 - v101 (04/12/2026): na fatura, "Marcar como paga" (não mexe em saldo) e "Marcar como não paga" (desfaz e remove o pagamento registrado).
 - v102 (04/12/2026): cartão aceita "Limite disponível no banco" (grava c.ajuste; F.disponivel = limite - usado + ajuste); editar cartão não apaga mais a cor que não está na paleta.
 - v103/v104 (04/12/2026): Cartões redesenhada: mês único (.cmes, fixo no topo, começa no mês atual, vale para todos os cartões; trocar de cartão não muda o mês), resumo somado (total/pago/falta), abas por cartão (.cabas) e título "Cartão · mês".
+- v105 (04/12/2026): Lançamentos mostra compra no cartão no mês do vencimento da fatura (F.dataVista). PDF importado pode trazer "Dia de fechamento:", "Limite total do cartão: R$", "Limite disponível: R$", "Situação: fatura paga" (atualiza o cartão); opção "Já paguei, não mexer no saldo".

@@ -738,6 +738,13 @@
     /* identidade de cada linha: duas compras iguais no mesmo dia entram as duas; importar o mesmo PDF de novo não repete */
     const vistos = {};
     lista.forEach((x) => { const k = `pdf|${x.data}|${x.valor}|${x.desc}|${x.parcela ? `${x.parcela.n}/${x.parcela.de}` : ''}`; vistos[k] = (vistos[k] || 0) + 1; x.ref = `${k}|${vistos[k]}`; });
+    /* dados do cartão, só quando vêm em linha própria e com dois-pontos (colunas soltas do banco não contam) */
+    const dado = (re) => { const x = linhas.map((l) => re.exec(l.replace(/\s+/g, ' ').trim())).find(Boolean); return x ? x[1] : undefined; };
+    const fech = dado(/^dia de fechamento: (\d{1,2})$/i); const lim = dado(/^limite total do cart[aã]o: R\$ ?([\d.]+,\d{2})$/i); const livre = dado(/^limite dispon[ií]vel: R\$ ?([\d.]+,\d{2})$/i);
+    if (fech) lista.fechamento = Number(fech);
+    if (lim) lista.limite = numeroBR(lim);
+    if (livre) lista.disponivel = numeroBR(livre);
+    lista.paga = !!dado(/^situa[cç][aã]o: (fatura paga)$/i);
     lista.cartao = true; lista.vencimento = vencimento; lista.total = mt ? numeroBR(mt[1]) : undefined;
     /* de qual banco é: o nome que mais aparece no PDF */
     const baixo = txt.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -755,7 +762,13 @@
     return l;
   }
 
-  const api = { disponivel, restaurarParcela, iconeDoNome, parcelaDaDescricao, conciliar, lerFaturaPDF, corSegura, iconeSeguro, responder, bancoVisual, BANCOS, vincularSaldoBanco, ritmoOrcamento, decimoTerceiro, ferias, desempenho, acertarSaldoInicial, saldoAteDia, interpretarTexto, projecaoSaldo, gastosAnormais, reservaEmergencia, simularDividas, aReceber, dreMes, limiteMei, juntarDados, sobraPorDia, assinaturas, jurosCompostos, desafio52, contasDoMes, dividir, saldosDivisao, metaObjetivo, CATEGORIAS, catInfo, fluxoMes, sugerirCategoria, comparativo, maioresGastos, resumoPorTag, evolucao, orcamentoMes, arred, brl, mesDe, somaMes, hojeISO, faturaDe, resumoMes, faturas, aPagar, limiteUsado, saldoConta, lerOFX, lerCSV, textoArquivo, numeroBR, ehCartao, idCartao };
+  /* mês em que o lançamento pesa no bolso: compra no cartão conta no vencimento da fatura */
+  function dataVista(l, cartoes) {
+    const c = ehCartao(l) && l.tipo === 'despesa' && (cartoes || []).find((x) => x.id === idCartao(l));
+    return c ? faturaDe(c, l.data).vencimento : l.data;
+  }
+
+  const api = { dataVista, disponivel, restaurarParcela, iconeDoNome, parcelaDaDescricao, conciliar, lerFaturaPDF, corSegura, iconeSeguro, responder, bancoVisual, BANCOS, vincularSaldoBanco, ritmoOrcamento, decimoTerceiro, ferias, desempenho, acertarSaldoInicial, saldoAteDia, interpretarTexto, projecaoSaldo, gastosAnormais, reservaEmergencia, simularDividas, aReceber, dreMes, limiteMei, juntarDados, sobraPorDia, assinaturas, jurosCompostos, desafio52, contasDoMes, dividir, saldosDivisao, metaObjetivo, CATEGORIAS, catInfo, fluxoMes, sugerirCategoria, comparativo, maioresGastos, resumoPorTag, evolucao, orcamentoMes, arred, brl, mesDe, somaMes, hojeISO, faturaDe, resumoMes, faturas, aPagar, limiteUsado, saldoConta, lerOFX, lerCSV, textoArquivo, numeroBR, ehCartao, idCartao };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Fin = api;
 })(typeof window !== 'undefined' ? window : globalThis);
