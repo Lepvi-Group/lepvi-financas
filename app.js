@@ -1908,7 +1908,7 @@
 
   /* PDF da fatura: lê o texto no próprio aparelho (pdf.js, carregado só quando preciso). Nada do arquivo sai do navegador. */
   async function carregarPdfJs() {
-    if (!window.pdfjsLib) { window.pdfjsLib = await import('./vendor/pdfjs/pdf.min.js?v=91'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js?v=91'; }
+    if (!window.pdfjsLib) { window.pdfjsLib = await import('./vendor/pdfjs/pdf.min.js?v=92'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js?v=92'; }
     return window.pdfjsLib;
   }
   async function lerPDF(bytes) {
@@ -1943,6 +1943,7 @@
       ${lido.cartao ? '<p class="mut">Este arquivo é uma <b>fatura de cartão</b>: escolha o cartão abaixo.</p>' : ''}
       ${(() => { const ds = lista.filter((x) => x.tipo === 'despesa'); const tot = F.arred(ds.reduce((t, x) => t + x.valor, 0)); const pa = ds.filter((x) => x.parcela); const falta = F.arred(pa.reduce((t, x) => t + x.valor * (x.parcela.de - x.parcela.n), 0)); return `<div class="rep-resumo"><b>${ds.length} compras, total ${F.brl(tot)}</b>${pa.length ? `<br>${pa.length} parceladas. Ainda faltam ${F.brl(falta)} em parcelas nas próximas faturas.` : ''}${lido.vencimento ? `<br>Fatura com vencimento em ${DATA_CURTA(lido.vencimento)}.` : ''}</div>`; })()}
       ${lido.cartao && d.cartoes.length ? campo('De que mês é esta fatura? (mês do vencimento)', `<select name="mesfat">${meses.map((x) => `<option value="${x}" ${x === mesIni ? 'selected' : ''}>${esc(nomeMes(x))}</option>`).join('')}</select>`) : ''}
+      ${lido.cartao && d.cartoes.length ? `${campo('Você já pagou esta fatura?', radios('paga', [['nao', 'Ainda não'], ['sim', 'Já paguei']], 'nao'))}${campo('Se já pagou, de qual conta saiu o dinheiro', radios('pagou', d.contas.map((x) => [x.id, x.nome]), d.contas[0].id))}` : ''}
       ${lista.some((x) => x.parcela) ? troca('futuras', 'Já lançar as parcelas que faltam nas próximas faturas', true) : ''}
       ${campo('Importar para', radios('conta', contas, inicial))}
       ${troca('inverter', 'Neste arquivo as compras do cartão aparecem como valores positivos', false)}
@@ -1978,7 +1979,17 @@
         if (repetido(x)) { ignorados++; return; }
         marcar(x); d.lancs.push(x); n++;
       });
-      if (cartao && fd.get('mesfat')) { V.cartao = F.idCartao({ conta }); V.fmes = fd.get('mesfat'); V.tela = 'cartoes'; }
+      if (cartao && fd.get('mesfat')) {
+        const cid = F.idCartao({ conta }); const vm = fd.get('mesfat'); V.cartao = cid; V.fmes = vm; V.tela = 'cartoes';
+        if (fd.get('paga') === 'sim') { /* dá baixa na fatura inteira e registra o pagamento uma vez só (igual ao botão Pagar fatura) */
+          const f = F.faturas(d.lancs, d.cartoes).find((x) => x.cartaoId === cid && x.mes === vm);
+          if (f) {
+            f.itens.forEach((x) => { x.pago = true; });
+            const nome = `Fatura ${d.cartoes.find((x) => x.id === cid).nome} ${vm.slice(5)}/${vm.slice(0, 4)}`;
+            if (!d.lancs.some((x) => x.desc === nome && x.categoria === 'Cartão')) d.lancs.push({ id: uid(), tipo: 'despesa', desc: nome, valor: f.total, data: F.hojeISO(), categoria: 'Cartão', conta: fd.get('pagou'), pago: true, ignorar: true, boleto: false });
+          }
+        }
+      }
       salvar(); render(); aviso(`${n} lançamentos importados${ignorados ? ` (${ignorados} repetidos ignorados)` : ''}.`);
     });
   }
