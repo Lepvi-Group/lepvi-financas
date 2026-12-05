@@ -615,6 +615,13 @@
   };
 
   /* ---------- peças ---------- */
+  const SV = (c, corpo) => `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${corpo}</svg>`;
+  const ICO = {
+    despesa: SV('#C0392B', '<path d="M12 4v14M6 12l6 6 6-6"/>'),
+    receita: SV('#12877B', '<path d="M12 20V6M6 12l6-6 6 6"/>'),
+    cartao: SV('#3F4DFF', '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/>'),
+    fatura: SV('#3F4DFF', '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>'),
+  };
   function seletorMes() {
     const viz = (d) => { const x = F.somaMes(V.mes, d); return `<button type="button" class="viz" data-acao="mes" data-d="${d}" aria-label="Ir para ${esc(NOME_MES(x))}">${esc(new Date(x + '-15T12:00:00').toLocaleDateString('pt-BR', { month: 'short' }).replace('.', ''))}</button>`; };
     return `<div class="mes"><button type="button" data-acao="mes" data-d="-1" aria-label="Mês anterior">‹</button>${viz(-1)}<strong>${esc(NOME_MES(V.mes))}</strong>${viz(1)}<button type="button" data-acao="mes" data-d="1" aria-label="Próximo mês">›</button></div>`;
@@ -663,7 +670,7 @@
   const txtSel = () => `${V.sel.size} ${V.sel.size === 1 ? 'selecionado' : 'selecionados'}`;
   const barraSel = () => (V.sel
     ? `<div class="barra-sel" role="toolbar" aria-label="Selecionar vários"><b id="sel-n" aria-live="polite">${txtSel()}</b><button class="btn mini sec" type="button" data-acao="sel-todos">Marcar todos</button><button class="btn mini" type="button" data-acao="sel-cat">Mudar categoria</button><button class="link" type="button" data-acao="sel-sair">Cancelar</button></div>`
-    : '<div class="sel-abrir"><button class="link" type="button" data-acao="sel-abrir">☑ Selecionar vários</button></div>');
+    : '<div class="sel-abrir"><button class="btn mini sec" type="button" data-acao="sel-abrir">Selecionar vários</button></div>');
   function marcar(botao, on) { if (on) V.sel.add(botao.dataset.id); else V.sel.delete(botao.dataset.id); botao.setAttribute('aria-pressed', String(on)); $('#sel-n').textContent = txtSel(); }
   function formCategoriaMassa() {
     const d = D(); const escolhidos = d.lancs.filter((l) => V.sel.has(l.id));
@@ -734,7 +741,7 @@
       <div class="duo"><button type="button" class="duo-b" data-acao="ver-tipo" data-v="receita" aria-label="Ver as receitas do mês, uma a uma"><small>Receitas do mês ›</small><b class="verde num">${m(r.receitas)}</b>${r.receitas > r.recebido ? `<small class="duo-sub">já recebido ${m(r.recebido)} · a receber ${m(F.arred(r.receitas - r.recebido))}</small>` : ''}</button><button type="button" class="duo-b" data-acao="ver-tipo" data-v="despesa" aria-label="Ver as despesas do mês, uma a uma"><small>Despesas do mês ›</small><b class="verm num">${m(r.despesas)}</b>${r.despesas > r.pago ? `<small class="duo-sub">já pago ${m(r.pago)} · a pagar ${m(F.arred(r.despesas - r.pago))}</small>` : ''}</button></div></div>
     <button type="button" class="pergunte" data-acao="assistente"><span aria-hidden="true">💬</span><span><b>Pergunte ao assistente</b><small>“Quanto gastei este mês?” “Quanto entrou de PIX?”</small></span><span aria-hidden="true">›</span></button>
     <div class="contas" aria-label="Seus bancos e carteiras">${d.contas.map((c) => `<button class="conta" type="button" data-acao="editar-conta" data-id="${c.id}">${seloBanco(c.nome, c.cor, 'med')}<span class="mut">${esc(c.nome)}</span><b class="num">${m(F.saldoConta(d.lancs, c))}</b></button>`).join('')}<button class="conta nova" type="button" data-acao="nova-conta">+ Banco ou carteira</button></div>
-    <div class="rapidas" role="group" aria-label="Ações rápidas">${[['rap-despesa', '🔻', 'Despesa'], ['rap-receita', '🔺', 'Receita']].map(([a, i, t]) => `<button type="button" class="rap" data-acao="${a}"><span aria-hidden="true">${i}</span><b>${t}</b></button>`).join('')}<label class="rap"><span aria-hidden="true">📄</span><b>Enviar fatura PDF</b><input id="arq" type="file" accept=".pdf,.ofx,.csv" hidden></label></div>
+    <div class="rapidas" role="group" aria-label="Ações rápidas">${[['rap-despesa', ICO.despesa, 'Despesa'], ['rap-receita', ICO.receita, 'Receita']].map(([a, i, t]) => `<button type="button" class="rap" data-acao="${a}"><span aria-hidden="true">${i}</span><b>${t}</b></button>`).join('')}<label class="rap"><span aria-hidden="true">${ICO.fatura}</span><b>Enviar fatura</b><input id="arq" type="file" accept=".pdf,.ofx,.csv" hidden></label></div>
     ${(() => { const bs = bancosConectados(); if (!bs.length) return ''; return `<section data-bloco="bancos"><div class="sec-h"><h2 class="grupo">Meus bancos</h2></div><div class="bancos-linha">${bs.map((b) => `<button type="button" class="banco-card" data-acao="ver-extrato" data-id="${esc(b.id)}">${seloBanco(b.nome, '', 'med')}<span><b>${esc(b.nome)}</b><small>Saldo</small><strong class="num">${b.cx.saldo != null ? m(b.cx.saldo) : '—'}</strong></span></button>`).join('')}</div><button class="btn sec extrato-bt" type="button" data-acao="ver-extrato" data-id="todos">📄 Ver extrato dos bancos</button></section>`; })()}
 
     ${guia}
@@ -746,7 +753,7 @@
       const tile = (tit, total, feito, rotFeito, falt, rotFalta, cls) => `<div class="vm-tile"><small>${tit}</small><b class="num">${m(total)}</b><div class="barra ${cls}" role="img" aria-label="${pc(feito, total)}% ${rotFeito}"><i style="width:${pc(feito, total)}%"></i></div><div class="vm-sub"><span>${rotFeito}<b class="num">${m(feito)}</b></span><span>${rotFalta}<b class="num">${m(falt)}</b></span></div></div>`;
       return `<section class="card" data-bloco="visao"><h2 class="secao" style="margin-top:0">Visão de ${esc(nomeMes(V.mes))}</h2>
         <div class="vm-tiles">${tile('Despesas', r.despesas, r.pago, 'Já pago ', falta, 'Falta pagar ', 'neg-b')}${tile('Receitas', r.receitas, r.recebido, 'Já recebido ', aRec, 'Falta receber ', 'ok')}</div>
-        ${top.length ? `<h3 class="vm-tit">Para onde está indo o dinheiro</h3><ul class="vm-cats">${top.map(([nome, v], i) => { const ci = catInfo(nome, 'despesa'); const p = pc(v, r.despesas); return `<li><span class="vm-ic" style="background:${ci.cor}22" aria-hidden="true">${ci.icone}</span><span class="vm-nome"><span class="vm-l"><b>${esc(nome)}</b><span class="num">${m(v)} <small>${p}%</small></span></span><span class="barra ${i === 0 ? 'alerta' : 'ok'}"><i style="width:${p}%"></i></span></span></li>`; }).join('')}</ul>${maior ? `<p class="mut vm-maior">Maior gasto do mês: <b>${esc(maior.desc)}</b>, ${m(maior.valor)} em ${DATA_CURTA(maior.data)}.</p>` : ''}` : '<p class="mut">Sem despesas neste mês ainda.</p>'}</section>`;
+        ${top.length ? `<h3 class="vm-tit">Para onde está indo o dinheiro <small class="mut">· toque para ver os gastos</small></h3><ul class="vm-cats">${top.map(([nome, v], i) => { const ci = catInfo(nome, 'despesa'); const p = pc(v, r.despesas); return `<li><button type="button" class="vm-linha" data-acao="ver-cat" data-cat="${esc(nome)}" aria-label="Ver os gastos de ${esc(nome)}"><span class="vm-ic" style="background:${ci.cor}22" aria-hidden="true">${ci.icone}</span><span class="vm-nome"><span class="vm-l"><b>${esc(nome)}</b><span class="num">${m(v)} <small>${p}%</small></span></span><span class="barra ${i === 0 ? 'alerta' : 'ok'}"><i style="width:${p}%"></i></span></span><span class="vm-seta" aria-hidden="true">›</span></button></li>`; }).join('')}</ul>${maior ? `<p class="mut vm-maior">Maior gasto do mês: <b>${esc(maior.desc)}</b>, ${m(maior.valor)} em ${DATA_CURTA(maior.data)}.</p>` : ''}` : '<p class="mut">Sem despesas neste mês ainda.</p>'}</section>`;
     })()}
     ${(() => { const T = [['Projeção de saldo', LI.brilho, 'projecao'], ['Reserva de emergência', LI.escudo, 'reserva'], ['Simulador de dívidas', LI.lixo, 'dividas'], ['Contas a receber', LI.user, 'receber'], ['Assinaturas', LI.bell, 'assinaturas'], ['Juros e metas', LI.brilho, 'simulador']]; return `<section data-bloco="ferramentas"><div class="sec-h"><h2 class="grupo">Ferramentas</h2><button class="link" type="button" data-tela="mais">Ver todas</button></div><div class="ferr-linha">${T.map(([t, ic, a]) => `<button type="button" class="ferr" data-acao="${a}"><span class="ferr-ic" aria-hidden="true">${svg(ic)}</span><b>${t}</b></button>`).join('')}</div></section>`; })()}
     <div class="card" style="display:flex;justify-content:space-between;align-items:center"><span class="mut">Balanço previsto do mês</span><b class="num ${r.saldo >= 0 ? 'pos' : 'neg'}" style="font-size:20px">${m(r.saldo)}</b></div>
@@ -780,20 +787,25 @@
     if (q) l = l.filter((x) => `${x.desc} ${x.categoria} ${nomeConta(x.conta)} ${(x.tags || []).join(' ')}`.toLowerCase().includes(q));
     if (!l.length) return '<div class="card vazio"><span class="emoji">🗒️</span><p>Nenhum lançamento aqui.</p><button class="btn" type="button" data-acao="novo">Novo lançamento</button></div>';
     const ord = S.ordem === 'asc';
-    const blocoDias = (arr, crescente) => {
+    const blocoDiasArr = (arr, crescente) => {
       const dias = {}; arr.sort((a, b) => (crescente ? dv(a).localeCompare(dv(b)) : dv(b).localeCompare(dv(a))) || b.data.localeCompare(a.data)).forEach((x) => { (dias[dv(x)] = dias[dv(x)] || []).push(x); });
       return Object.entries(dias).map(([dia, itens]) => {
         const t = F.arred(itens.filter((x) => x.tipo !== 'transf' && !x.ignorar).reduce((s, x) => s + (x.tipo === 'receita' ? x.valor : -x.valor), 0));
         const saldoDia = S.saldoDiario ? ` <small class="mut">· saldo ${m(F.saldoAteDia(d.lancs, d.contas, dia))}</small>` : '';
-        return `<div class="dia"><span class="dia-nome">${esc(DIA_LONGO(dia))}${saldoDia}</span><span class="num">${m(t)}</span></div><div class="card" style="padding:4px 14px"><ul class="lista">${itens.map(itemLanc).join('')}</ul></div>`;
-      }).join('');
+        return [dia, `<div class="dia"><span class="dia-nome">${esc(DIA_LONGO(dia))}${saldoDia}</span><span class="num">${m(t)}</span></div><div class="card" style="padding:4px 14px"><ul class="lista">${itens.map(itemLanc).join('')}</ul></div>`];
+      });
     };
+    const blocoDias = (arr, crescente) => blocoDiasArr(arr, crescente).map((e) => e[1]).join('');
     /* o que ainda falta pagar ou receber vem primeiro, do vencimento mais próximo para o mais distante; o que já foi vem depois, do mais recente para o mais antigo */
     const pend = l.filter((x) => !x.pago && x.tipo !== 'transf' && !F.ehCartao(x)); const feitos = l.filter((x) => !pend.includes(x));
-    if (!pend.length) return blocoDias(feitos, ord);
-    const total = (arr) => F.arred(arr.filter((x) => x.tipo !== 'transf').reduce((t, x) => t + (x.tipo === 'receita' ? x.valor : -x.valor), 0));
-    const faixa = (cls, ic, tit, sub, arr) => `<div class="faixa ${cls}"><span class="faixa-ic" aria-hidden="true">${ic}</span><div><h2>${tit}</h2><small>${arr.length} ${arr.length === 1 ? 'lançamento' : 'lançamentos'}${sub}</small></div><b class="num">${m(total(arr))}</b></div>`;
-    return `<section class="bloco-pend">${faixa('pend', '⏳', 'Falta pagar ou receber', ' · o que vence primeiro vem primeiro', pend)}${blocoDias(pend, true)}</section>${feitos.length ? `<section class="bloco-feito">${faixa('feito', '✅', 'Já pagos e recebidos', '', feitos)}${blocoDias(feitos, ord)}</section>` : ''}`;
+    /* fatura de cartão aberta que vence neste mês também falta pagar: entra na lista com o botão Paguei */
+    const fats = !q && (V.filtro === 'todos' || V.filtro === 'despesa') ? F.aPagar(d.lancs, d.cartoes).filter((i) => i.tipo === 'fatura' && F.mesDe(i.vencimento) === V.mes && i.valor > 0) : [];
+    if (!pend.length && !fats.length) return blocoDias(feitos, ord);
+    const total = (arr, extra = 0) => F.arred(arr.filter((x) => x.tipo !== 'transf').reduce((t, x) => t + (x.tipo === 'receita' ? x.valor : -x.valor), 0) - extra);
+    const faixa = (cls, ic, tit, sub, arr, extra = [], soma = 0) => `<div class="faixa ${cls}"><span class="faixa-ic" aria-hidden="true">${ic}</span><div><h2>${tit}</h2><small>${arr.length + extra.length} ${arr.length + extra.length === 1 ? 'lançamento' : 'lançamentos'}${sub}</small></div><b class="num">${m(total(arr, soma))}</b></div>`;
+    const blocosFat = fats.map((i) => [i.vencimento, `<div class="dia"><span class="dia-nome">${esc(DIA_LONGO(i.vencimento))}</span><span class="num">${m(-i.valor)}</span></div><div class="card" style="padding:4px 14px"><ul class="lista">${itemPagar(i)}</ul></div>`]);
+    const pendHtml = blocoDiasArr(pend, true).concat(blocosFat).sort((x, y) => x[0].localeCompare(y[0])).map((e) => e[1]).join('');
+    return `<section class="bloco-pend">${faixa('pend', '⏳', 'Falta pagar ou receber', ' · o que vence primeiro vem primeiro', pend, fats, fats.reduce((s, i) => s + i.valor, 0))}${pendHtml}</section>${feitos.length ? `<section class="bloco-feito">${faixa('feito', '✅', 'Já pagos e recebidos', '', feitos)}${blocoDias(feitos, ord)}</section>` : ''}`;
   }
   function listaSeries() {
     const d = D(); const hoje = F.hojeISO(); const mapa = {};
@@ -827,7 +839,7 @@
     const chip = (v, t) => `<button type="button" data-acao="filtro" data-v="${v}" aria-pressed="${V.filtro === v}">${t}</button>`;
     return `<div class="tit"><h1>Lançamentos</h1></div>${abas}${seletorMes()}
       <input class="busca" id="busca" type="search" placeholder="Buscar por descrição, categoria ou conta" value="${esc(V.q)}" aria-label="Buscar lançamentos">
-      <div class="chips">${chip('todos', 'Todos')}${chip('receita', 'Receitas')}${chip('despesa', 'Despesas')}${chip('transf', 'Transferências')}</div>
+      <div class="chips">${chip('todos', 'Todos')}${chip('receita', 'Receitas')}${chip('despesa', 'Despesas')}${D().lancs.some((l) => l.tipo === 'transf') ? chip('transf', 'Transferências') : ''}</div>
       ${barraSel()}
       <div id="lista-lancs">${listaLancs()}</div>`;
   }
@@ -1123,6 +1135,14 @@
       pinta(); if (V.chat.length) $('#chat-sug', f).hidden = true; $('#chat-f input', f).focus();
     });
   }
+  /* toque numa categoria da Visão do mês: mostra cada gasto dela (os mesmos que somam o valor do mês), com ⋯ para editar ou excluir */
+  function formGastosCat(cat) {
+    const d = D(); const itens = d.lancs.filter((l) => l.tipo === 'despesa' && !l.ignorar && l.categoria === cat && F.mesDe(l.data) === V.mes).sort((a, b) => b.data.localeCompare(a.data) || b.valor - a.valor);
+    const tot = F.arred(itens.reduce((s, l) => s + l.valor, 0)); const ci = catInfo(cat, 'despesa');
+    abrir(`${ci.icone} ${cat} · ${nomeMes(V.mes)}`, `<p class="mut">${itens.length} ${itens.length === 1 ? 'gasto' : 'gastos'} no mês, somando <b class="num">${m(tot)}</b>. Toque no gasto para editar.</p>
+      ${itens.length ? `<div class="card" style="padding:4px 14px"><ul class="lista">${itens.map(itemLanc).join('')}</ul></div>` : '<p class="mut">Nenhum gasto aqui.</p>'}
+      <div class="botoes rodape-form"><button class="btn sec" type="button" data-fechar>Fechar</button></div>`);
+  }
   function telaPerfil() {
     const u = USER.info; const grupo = grupoHtml;
     const desde = u.criado_em ? new Date(u.criado_em * 1000).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }) : '';
@@ -1230,7 +1250,7 @@
     const d = D(); const mods = d.modelos || [];
     const temVoz = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
     abrir('O que você quer lançar?', `<div class="campo"><span>Escreva ou fale</span><div class="valor-lin" style="gap:8px"><input id="txt-rap" maxlength="160" autocomplete="off" placeholder="Ex.: gastei 45 no mercado ontem" aria-label="Escreva o lançamento em uma frase" style="flex:1;min-width:0">${temVoz ? '<button class="btn sec mini" type="button" data-voz aria-label="Falar o lançamento">🎤 Falar</button>' : ''}</div><button class="btn" type="button" data-txt-ok>Preencher o lançamento</button><small class="mut">O app lê o valor, o dia e a categoria e deixa você conferir antes de salvar.</small></div>
-      <div class="duas" style="gap:10px">${[['despesa', '🔻', 'Despesa'], ['receita', '🔺', 'Receita'], ['transf', '🔁', 'Transferência'], ['cartao', '💳', 'Compra no cartão']].map(([k, i, t]) => `<button class="card" type="button" data-novo="${k}" style="border:0;text-align:center;padding:20px 10px"><span style="font-size:30px;display:block">${i}</span><b style="font-weight:600">${t}</b></button>`).join('')}</div>
+      <div class="opcs-novo">${[['despesa', ICO.despesa, 'Gasto', 'Pix, débito, dinheiro ou boleto: sai direto da sua conta'], ['receita', ICO.receita, 'Receita', 'Dinheiro que entrou: salário, venda, Pix recebido'], ['cartao', ICO.cartao, 'Compra no cartão', 'Entra na fatura do cartão e você paga depois']].map(([k, i, t, e]) => `<button class="opc-novo ${k}" type="button" data-novo="${k}"><span class="opc-ic" aria-hidden="true">${i}</span><span class="opc-tx"><b>${t}</b><small>${e}</small></span></button>`).join('')}</div>
       ${mods.length ? `<h3 class="grupo">Modelos</h3><div class="chips grade" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${mods.map((x) => `<button type="button" class="chip" data-modelo="${esc(x.id)}">${esc(catInfo(x.categoria, x.tipo).icone)} ${esc(x.desc)}<br><b class="num">${m(x.valor)}</b></button>`).join('')}</div>` : ''}`, null, (f) => {
       f.querySelectorAll('[data-novo]').forEach((b) => b.addEventListener('click', () => formLanc({}, b.dataset.novo)));
       f.querySelectorAll('[data-modelo]').forEach((b) => b.addEventListener('click', () => { const x = mods.find((y) => y.id === b.dataset.modelo); if (x) formLanc({ tipo: x.tipo, desc: x.desc, valor: x.valor, categoria: x.categoria, conta: x.conta, boleto: x.boleto, data: F.hojeISO(), pago: false }, x.tipo); }));
@@ -1310,7 +1330,7 @@
       ? `<p class="rep-resumo"><b>O que é transferência?</b> É mover dinheiro entre os seus bancos ou carteiras (por exemplo, do banco para a carteira). Não é gasto nem ganho: não entra nos relatórios, só muda o saldo de cada um.${contas.length < 2 ? ' <b>Você ainda tem só um banco ou carteira.</b> Cadastre outro em Mais opções → Bancos e carteiras para poder transferir.' : ''}</p><div class="dupla">${campo('Sai de', sele('conta', contas, base.conta))}${campo('Entra em', sele('destino', contas, base.destino || (contas[1] || contas[0])[0]))}</div>`
       : campo(tipo === 'receita' ? 'Receber em' : 'Pagar com', radios('conta', opcContas, contaSel));
     const rotPago = tipo === 'receita' ? 'Já recebi' : tipo === 'transf' ? 'Já foi feita' : 'Já paguei';
-    const abas = novo ? `<div class="abas3" role="group" aria-label="Tipo de lançamento">${[['despesa', 'Despesa'], ['receita', 'Receita'], ['transf', 'Transferência']].map(([k, t]) => `<button type="button" data-aba="${k}" aria-pressed="${tipo === k}" class="${k}">${t}</button>`).join('')}</div>` : '';
+    const abas = novo ? `<div class="abas3" role="group" aria-label="Tipo de lançamento">${[['despesa', 'Despesa'], ['receita', 'Receita']].map(([k, t]) => `<button type="button" data-aba="${k}" aria-pressed="${tipo === k}" class="${k}">${t}</button>`).join('')}</div>` : '';
     const extras = tipo === 'transf' ? '' : `<details class="mais-campos"${base.tags && base.tags.length || base.nota || base.ignorar || base.divisao || (base.coment && base.coment.length) ? ' open' : ''}><summary>Mais opções</summary><div class="mais-corpo">
         ${novo ? `${campo('Repetir', radios('rep', [['nao', 'Não repete'], ['parcelado', 'Parcelado'], ['fixo', 'Fixo todo mês']], 'nao'))}<div id="repn" class="rep-bloco" hidden><div id="freq-box">${campo('De quanto em quanto tempo', radios('freq', [['semana', 'Toda semana'], ['quinzena', 'A cada 15 dias'], ['mes', 'Todo mês'], ['ano', 'Todo ano']], 'mes'))}</div>${campo('<span id="n-rot">Quantas vezes no total (contando este)</span>', '<input name="n" type="number" min="2" max="120" value="12" inputmode="numeric">')}<p class="rep-resumo" id="rep-resumo" aria-live="polite"></p></div>` : ''}
         ${tipo === 'despesa' ? troca('boleto', 'É um boleto', !!base.boleto) : ''}
@@ -1935,7 +1955,6 @@
     ['Inteligências', 'Contas a receber', 'Clientes que ainda vão pagar', 'data-acao="receber"', 'cliente receber cobranca'],
     ['Atalhos', 'Novo gasto', 'Lançar uma despesa', 'data-acao="rap-despesa"', 'despesa gasto lancar adicionar'],
     ['Atalhos', 'Nova entrada', 'Lançar uma receita', 'data-acao="rap-receita"', 'receita entrada salario ganho'],
-    ['Atalhos', 'Transferência', 'Entre suas contas', 'data-acao="rap-transf"', 'transferir mover dinheiro'],
     ['Atalhos', 'Pagar fatura do cartão', '', 'data-acao="rap-fatura"', 'fatura cartao pagar'],
     ['Atalhos', 'Novo boleto', '', 'data-acao="novo-boleto"', 'boleto conta a pagar'],
     ['Atalhos', 'Início', '', 'data-tela="inicio"', 'resumo painel home'],
@@ -2273,6 +2292,7 @@
       'rap-fatura': () => pagarFaturaRapido(),
       filtro: () => { V.filtro = t.dataset.v; render(); },
       assistente: () => formAssistente(),
+      'ver-cat': () => formGastosCat(t.dataset.cat),
       'ver-extrato': () => { V.bsel = t.dataset.id || 'todos'; V.bf = 'tudo'; ir('banco'); },
       'banco-sel': () => { V.bsel = t.dataset.id; render(); },
       'banco-f': () => { V.bf = t.dataset.v; render(); },
