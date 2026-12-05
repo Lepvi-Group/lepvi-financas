@@ -817,7 +817,7 @@
     const df = ate(fecha); const melhor = F.hojeISO(new Date(new Date(fecha + 'T12:00:00').getTime() + 864e5));
     const avisoFecha = df >= 0 ? `Fecha ${em(df)}. Compras a partir de ${DATA_CURTA(melhor)} só entram na próxima fatura.` : 'Fatura já fechada: compras novas vão para a próxima.';
     const porCat = {}; itens.forEach((l) => { porCat[l.categoria || 'Outros'] = F.arred((porCat[l.categoria || 'Outros'] || 0) + Number(l.valor || 0)); });
-    const cats = Object.entries(porCat).sort((x, y) => y[1] - x[1]).slice(0, 5);
+    const cats = Object.entries(porCat).sort((x, y) => y[1] - x[1]); /* todas, para a soma bater com a fatura */
     const abertas = todas.filter((x) => !x.paga); const totalAbertas = F.arred(abertas.reduce((t, x) => t + x.total, 0));
     const proxima = abertas.slice().sort((x, y) => x.vencimento.localeCompare(y.vencimento))[0];
     const limiteTotal = d.cartoes.reduce((t, x) => t + (Number(x.limite) || 0), 0); const usadoTotal = d.cartoes.reduce((t, x) => t + F.limiteUsado(d.lancs, x.id), 0);
@@ -1936,7 +1936,7 @@
 
   /* PDF da fatura: lê o texto no próprio aparelho (pdf.js, carregado só quando preciso). Nada do arquivo sai do navegador. */
   async function carregarPdfJs() {
-    if (!window.pdfjsLib) { window.pdfjsLib = await import('./vendor/pdfjs/pdf.min.js?v=98'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js?v=98'; }
+    if (!window.pdfjsLib) { window.pdfjsLib = await import('./vendor/pdfjs/pdf.min.js?v=99'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js?v=99'; }
     return window.pdfjsLib;
   }
   async function lerPDF(bytes) {

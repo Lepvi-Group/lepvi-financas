@@ -388,3 +388,8 @@ test('fatura em PDF: pagamento por boleto da fatura anterior fica de fora; IOF e
   const r = F.lerFaturaPDF(['05/11 PAG BOLETO BANCARIO 2.023,44 -', '27/11 CUSTO TRANS. EXTERIOR-IOF 4,26', '28/11 PAG*JoseDaSilva 30,00']);
   assert.deepEqual(r.map((x) => [x.valor, x.tipo]), [[4.26, 'despesa'], [30, 'despesa']]);
 });
+
+test('fatura do Bradesco: taxa da coluna ao lado não vira valor; compra em dólar usa o valor em reais', () => {
+  const r = F.lerFaturaPDF(['15/11 CLARO 35988722780 SOROCABA 31,90 Rotativo 15,82', '21/11 PASTELARIA PAULISTA ALFENAS 19,50 15,82 %', '03/11 ANTHROPIC* CLAUDE SUB 110,00 4152360599 5,7900 121,82 3,99']);
+  assert.deepEqual(r.map((x) => x.valor), [31.9, 19.5, 121.82]);
+});

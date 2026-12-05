@@ -711,9 +711,11 @@
       else { m = l.match(/^(\d{1,2})\s+(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\.?\s+/i); if (m) { dia = Number(m[1]); mes = MESES_ABREV[m[2].toLowerCase()]; ano = 0; } }
       if (!m || dia < 1 || dia > 31 || mes < 1 || mes > 12) return;
       l = l.slice(m[0].length);
-      /* texto de outra coluna do PDF na mesma altura (ex.: quadro "Saque R$ 2.160,00"): vale só até o primeiro valor */
-      const p1 = l.match(/\d{1,3}(?:\.\d{3})*,\d{2}(?:\s*(?:-|CR)\b)?/);
-      if (p1 && /[a-zà-ú]{3}/i.test(l.slice(p1.index + p1[0].length))) l = l.slice(0, p1.index + p1[0].length);
+      /* O valor da compra é o PRIMEIRO depois do nome: o que vier depois na mesma altura é de outra coluna do PDF (limites, taxas).
+         Exceção: compra no exterior (dólar, cotação com 4 casas, valor em reais), em que vale o número depois da cotação. */
+      const cot = l.match(/\d+,\d{4}(?!\d)\s+(?:R\$\s*)?\d{1,3}(?:\.\d{3})*,\d{2}(?:\s*(?:-|CR)(?![\w]))?/);
+      const p1 = cot || (/US\$/i.test(l) ? null : l.match(/(?<![\d.,])-?\d{1,3}(?:\.\d{3})*,\d{2}(?![\d%])(?:\s*(?:-|CR)(?![\w]))?/));
+      if (p1) l = l.slice(0, p1.index + p1[0].length);
       const v = l.match(/(-|−)?\s*(?:R\$\s*)?(-|−)?\s*(\d{1,3}(?:\.\d{3})*,\d{2})\s*(-|CR|C)?\s*$/);
       if (!v) return;
       const valor = numeroBR(v[3]); if (!valor) return;
