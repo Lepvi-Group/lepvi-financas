@@ -749,7 +749,7 @@
     ${(() => {
       const falta = F.arred(Math.max(0, r.despesas - r.pago)); const aRec = F.arred(Math.max(0, r.receitas - r.recebido));
       const pc = (a, b) => (b > 0 ? Math.min(100, Math.round((a / b) * 100)) : 0);
-      const top = Object.entries(r.porCategoria).sort((x, y) => y[1] - x[1]).slice(0, 5); const maior = F.maioresGastos(d.lancs, V.mes, 1)[0];
+      const top = Object.entries(r.porCategoria).sort((x, y) => y[1] - x[1]); const maior = F.maioresGastos(d.lancs, V.mes, 1)[0];
       const tile = (tit, total, feito, rotFeito, falt, rotFalta, cls) => `<div class="vm-tile"><small>${tit}</small><b class="num">${m(total)}</b><div class="barra ${cls}" role="img" aria-label="${pc(feito, total)}% ${rotFeito}"><i style="width:${pc(feito, total)}%"></i></div><div class="vm-sub"><span>${rotFeito}<b class="num">${m(feito)}</b></span><span>${rotFalta}<b class="num">${m(falt)}</b></span></div></div>`;
       return `<section class="card" data-bloco="visao"><h2 class="secao" style="margin-top:0">Visão de ${esc(nomeMes(V.mes))}</h2>
         <div class="vm-tiles">${tile('Despesas', r.despesas, r.pago, 'Já pago ', falta, 'Falta pagar ', 'neg-b')}${tile('Receitas', r.receitas, r.recebido, 'Já recebido ', aRec, 'Falta receber ', 'ok')}</div>
