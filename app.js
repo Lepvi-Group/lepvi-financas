@@ -749,11 +749,11 @@
     ${(() => {
       const falta = F.arred(Math.max(0, r.despesas - r.pago)); const aRec = F.arred(Math.max(0, r.receitas - r.recebido));
       const pc = (a, b) => (b > 0 ? Math.min(100, Math.round((a / b) * 100)) : 0);
-      const top = Object.entries(r.porCategoria).sort((x, y) => y[1] - x[1]); const maior = F.maioresGastos(d.lancs, V.mes, 1)[0];
+      const fatsMes = F.contasDoMes(d.lancs, d.cartoes, V.mes).itens.filter((i) => i.tipo === 'fatura' && i.valor > 0); const top = Object.entries(r.porCategoria).sort((x, y) => y[1] - x[1]); const maior = F.maioresGastos(d.lancs, V.mes, 1)[0];
       const tile = (tit, total, feito, rotFeito, falt, rotFalta, cls) => `<div class="vm-tile"><small>${tit}</small><b class="num">${m(total)}</b><div class="barra ${cls}" role="img" aria-label="${pc(feito, total)}% ${rotFeito}"><i style="width:${pc(feito, total)}%"></i></div><div class="vm-sub"><span>${rotFeito}<b class="num">${m(feito)}</b></span><span>${rotFalta}<b class="num">${m(falt)}</b></span></div></div>`;
       return `<section class="card" data-bloco="visao"><h2 class="secao" style="margin-top:0">Visão de ${esc(nomeMes(V.mes))}</h2>
         <div class="vm-tiles">${tile('Despesas', r.despesas, r.pago, 'Já pago ', falta, 'Falta pagar ', 'neg-b')}${tile('Receitas', r.receitas, r.recebido, 'Já recebido ', aRec, 'Falta receber ', 'ok')}</div>
-        ${top.length ? `<h3 class="vm-tit">Para onde está indo o dinheiro <small class="mut">· toque para ver os gastos</small></h3><ul class="vm-cats">${top.map(([nome, v], i) => { const ci = catInfo(nome, 'despesa'); const p = pc(v, r.despesas); return `<li><button type="button" class="vm-linha" data-acao="ver-cat" data-cat="${esc(nome)}" aria-label="Ver os gastos de ${esc(nome)}"><span class="vm-ic" style="background:${ci.cor}22" aria-hidden="true">${ci.icone}</span><span class="vm-nome"><span class="vm-l"><b>${esc(nome)}</b><span class="num">${m(v)} <small>${p}%</small></span></span><span class="barra ${i === 0 ? 'alerta' : 'ok'}"><i style="width:${p}%"></i></span></span><span class="vm-seta" aria-hidden="true">›</span></button></li>`; }).join('')}</ul>${maior ? `<p class="mut vm-maior">Maior gasto do mês: <b>${esc(maior.desc)}</b>, ${m(maior.valor)} em ${DATA_CURTA(maior.data)}.</p>` : ''}` : '<p class="mut">Sem despesas neste mês ainda.</p>'}</section>`;
+        ${top.length ? `<h3 class="vm-tit">Para onde está indo o dinheiro <small class="mut">· toque para ver os gastos</small></h3><ul class="vm-cats">${top.map(([nome, v], i) => { const ci = catInfo(nome, 'despesa'); const p = pc(v, r.despesas); return `<li><button type="button" class="vm-linha" data-acao="ver-cat" data-cat="${esc(nome)}" aria-label="Ver os gastos de ${esc(nome)}"><span class="vm-ic" style="background:${ci.cor}22" aria-hidden="true">${ci.icone}</span><span class="vm-nome"><span class="vm-l"><b>${esc(nome)}</b><span class="num">${m(v)} <small>${p}%</small></span></span><span class="barra ${i === 0 ? 'alerta' : 'ok'}"><i style="width:${p}%"></i></span></span><span class="vm-seta" aria-hidden="true">›</span></button></li>`; }).join('')}</ul>${maior ? `<p class="mut vm-maior">Maior gasto do mês: <b>${esc(maior.desc)}</b>, ${m(maior.valor)} em ${DATA_CURTA(maior.data)}.</p>` : ''}` : '<p class="mut">Sem despesas neste mês ainda.</p>'}${fatsMes.length ? `<h3 class="vm-tit">Faturas de cartão <small class="mut">· vencem em ${esc(nomeMes(V.mes))}</small></h3><ul class="vm-cats">${fatsMes.map((f) => `<li><button type="button" class="vm-linha" data-acao="ver-fatura" data-id="${esc(f.id)}" aria-label="Abrir ${esc(f.titulo)}"><span class="vm-ic" style="background:#E8EAFF" aria-hidden="true">💳</span><span class="vm-nome"><span class="vm-l"><b>${esc(f.titulo)}</b><span class="num">${m(f.valor)}</span></span><small class="mut">${f.pago ? 'Paga' : 'Vence ' + DATA_CURTA(f.vencimento)}</small></span><span class="vm-seta" aria-hidden="true">›</span></button></li>`).join('')}</ul>` : ''}</section>`;
     })()}
     ${(() => { const T = [['Projeção de saldo', LI.brilho, 'projecao'], ['Reserva de emergência', LI.escudo, 'reserva'], ['Simulador de dívidas', LI.lixo, 'dividas'], ['Contas a receber', LI.user, 'receber'], ['Assinaturas', LI.bell, 'assinaturas'], ['Juros e metas', LI.brilho, 'simulador']]; return `<section data-bloco="ferramentas"><div class="sec-h"><h2 class="grupo">Ferramentas</h2><button class="link" type="button" data-tela="mais">Ver todas</button></div><div class="ferr-linha">${T.map(([t, ic, a]) => `<button type="button" class="ferr" data-acao="${a}"><span class="ferr-ic" aria-hidden="true">${svg(ic)}</span><b>${t}</b></button>`).join('')}</div></section>`; })()}
     <div class="card" style="display:flex;justify-content:space-between;align-items:center"><span class="mut">Balanço previsto do mês</span><b class="num ${r.saldo >= 0 ? 'pos' : 'neg'}" style="font-size:20px">${m(r.saldo)}</b></div>
@@ -783,9 +783,10 @@
     const d = D();
     const dv = (x) => F.dataVista(x, d.cartoes); let l = d.lancs.filter((x) => F.mesDe(dv(x)) === V.mes);
     if (V.filtro !== 'todos') l = l.filter((x) => x.tipo === V.filtro);
+    const sem = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const q = V.q.trim().toLowerCase();
-    if (q) l = l.filter((x) => `${x.desc} ${x.categoria} ${nomeConta(x.conta)} ${(x.tags || []).join(' ')}`.toLowerCase().includes(q));
-    if (!l.length) return '<div class="card vazio"><span class="emoji">🗒️</span><p>Nenhum lançamento aqui.</p><button class="btn" type="button" data-acao="novo">Novo lançamento</button></div>';
+    if (q) { const pal = sem(q).split(/\s+/).filter(Boolean); l = l.filter((x) => { const t = sem(`${x.desc} ${x.categoria} ${nomeConta(x.conta)} ${(x.tags || []).join(' ')} ${x.nota || ''}`); return pal.every((w) => t.includes(w)); }); }
+    if (!l.length) return q ? `<div class="card vazio"><span class="emoji">🔍</span><p>Nada encontrado para "${esc(V.q.trim())}" em ${esc(NOME_MES(V.mes))}. Troque o mês acima ou apague a busca.</p><button class="btn sec" type="button" data-acao="limpar-busca">Limpar a busca</button></div>` : '<div class="card vazio"><span class="emoji">🗒️</span><p>Nenhum lançamento aqui.</p><button class="btn" type="button" data-acao="novo">Novo lançamento</button></div>';
     const ord = S.ordem === 'asc';
     const blocoDiasArr = (arr, crescente) => {
       const dias = {}; arr.sort((a, b) => (crescente ? dv(a).localeCompare(dv(b)) : dv(b).localeCompare(dv(a))) || b.data.localeCompare(a.data)).forEach((x) => { (dias[dv(x)] = dias[dv(x)] || []).push(x); });
@@ -796,6 +797,7 @@
       });
     };
     const blocoDias = (arr, crescente) => blocoDiasArr(arr, crescente).map((e) => e[1]).join('');
+    if (q) return `<p class="mut busca-res" role="status">${l.length} ${l.length === 1 ? 'resultado' : 'resultados'} para "${esc(V.q.trim())}" em ${esc(NOME_MES(V.mes))}</p>${blocoDias(l, !ord)}`;
     /* o que ainda falta pagar ou receber vem primeiro, do vencimento mais próximo para o mais distante; o que já foi vem depois, do mais recente para o mais antigo */
     const pend = l.filter((x) => !x.pago && x.tipo !== 'transf' && !F.ehCartao(x)); const feitos = l.filter((x) => !pend.includes(x));
     /* fatura de cartão aberta que vence neste mês também falta pagar: entra na lista com o botão Paguei */
@@ -2297,6 +2299,7 @@
       'banco-sel': () => { V.bsel = t.dataset.id; render(); },
       'banco-f': () => { V.bf = t.dataset.v; render(); },
       'banco-atualizar': async () => { t.disabled = true; t.textContent = 'Atualizando…'; try { await api('conexao_sincronizar', {}); await carregarConexoes(); await carregarCapturas(); aviso('Banco atualizado.'); } catch (e) { aviso(e.message || 'Não deu para atualizar agora.'); } render(); },
+      'limpar-busca': () => { V.q = ''; render(); },
       'ver-tipo': () => { V.filtro = t.dataset.v; V.sub = 'todos'; V.q = ''; ir('lancs'); },
       sub: () => { V.sub = t.dataset.v; render(); },
       plano: () => { V.plano = t.dataset.v; render(); },
@@ -2332,6 +2335,7 @@
       'ir-pagar': () => { V.sub = 'apagar'; ir('lancs'); },
       'ir-lancs': () => { V.sub = 'todos'; ir('lancs'); },
       'ir-cartoes': () => ir('cartoes'),
+      'ver-fatura': () => { const [cid, fm] = id.split('|'); V.cartao = cid; V.fmes = fm; ir('cartoes'); },
       'ir-rel': () => { V.plano = 'rel'; ir('planejar'); },
       'fechar-guia': () => { S.guia = true; salvar(); render(); },
       exportar,

@@ -88,3 +88,4 @@ Bases e repositórios de referência da Larissa: consulte a seção "Repositóri
 - v115 (05/12/2026): fatura aberta aparece em Lançamentos → Falta pagar; categorias da Visão do mês clicáveis (mostram os gastos do mês); menu "O que lançar" sem Transferência, com Gasto/Receita/Compra no cartão explicados e ícones SVG; seletor de mês, filtros e "Selecionar vários" mais visíveis.
 - v116 (05/12/2026): lista de gastos de uma categoria (Visão do mês) não mostra Pix que saem direto do banco (nota "Veio do banco conectado"); só o que a pessoa lançou.
 - v117 (05/12/2026): Visão do mês lista TODAS as categorias de gasto (antes cortava em 5).
+- v118 (05/12/2026): busca em Lançamentos ignora acento, exige todas as palavras e mostra contagem/estado vazio com "Limpar a busca"; Visão do mês ganhou "Faturas de cartão" (vencem no mês, toque abre a fatura).
