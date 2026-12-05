@@ -1908,7 +1908,7 @@
 
   /* PDF da fatura: lê o texto no próprio aparelho (pdf.js, carregado só quando preciso). Nada do arquivo sai do navegador. */
   async function carregarPdfJs() {
-    if (!window.pdfjsLib) { window.pdfjsLib = await import('./vendor/pdfjs/pdf.min.js?v=90'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js?v=90'; }
+    if (!window.pdfjsLib) { window.pdfjsLib = await import('./vendor/pdfjs/pdf.min.js?v=91'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js?v=91'; }
     return window.pdfjsLib;
   }
   async function lerPDF(bytes) {
@@ -1921,18 +1921,28 @@
     return F.lerFaturaPDF(linhas);
   }
 
+  /* uma data que caia na fatura do mês pedido (vm = mês do vencimento) */
+  function dataNaFatura(cartao, vm) {
+    const t = new Date(vm + '-28T12:00:00');
+    for (let i = 0; i < 75; i++) { const iso = F.hojeISO(t); if (F.faturaDe(cartao, iso).mes === vm) return iso; t.setDate(t.getDate() - 1); }
+    return null;
+  }
   function importar(texto, nome, pronto) {
     if (leitura()) { formAssinar(); return; }
     const lido = pronto || (/\.csv$|\.txt$/i.test(nome) || !/<STMTTRN>/i.test(texto) ? F.lerCSV(texto) : F.lerOFX(texto));
     const lista = lido.slice(0, 400);
     if (!lista.length) { aviso('Não encontrei lançamentos nesse arquivo. Confira se é o extrato ou a fatura em OFX, CSV ou PDF.'); return; }
     const d = D(); const contas = d.contas.map((c) => [c.id, c.nome]).concat(d.cartoes.map((c) => ['c:' + c.id, '💳 ' + c.nome]));
-    const inicial = lido.cartao && d.cartoes.length ? 'c:' + d.cartoes[0].id : contas[0][0];
+    const inicial = lido.cartao && d.cartoes.length ? 'c:' + (d.cartoes.some((c) => c.id === V.cartao) ? V.cartao : d.cartoes[0].id) : contas[0][0];
+    /* a pessoa diz de que mês é a fatura; começa no vencimento lido do arquivo ou no mês que está na tela */
+    const mesIni = lido.vencimento ? lido.vencimento.slice(0, 7) : V.fmes || F.mesDe(F.hojeISO());
+    const meses = [...new Set(Array.from({ length: 16 }, (_, i) => F.somaMes(F.mesDe(F.hojeISO()), 3 - i)).concat(mesIni))].sort().reverse();
     const opcCat = (tipo, sel) => catsDe(tipo).filter((c) => c.nome !== 'Cartão').map((c) => `<option value="${esc(c.nome)}" ${c.nome === sel ? 'selected' : ''}>${esc(c.icone)} ${esc(c.nome)}</option>`).join('');
     const linhas = lista.map((l, i) => { const sug = F.sugerirCategoria(l.desc, l.tipo, d.lancs); return `<div class="imp-lin"><label class="imp-sel"><input type="checkbox" name="sel-${i}" checked aria-label="Importar ${esc(l.desc)}"><span class="imp-d"><b>${esc(l.desc)}${l.parcela ? ` <span class="selo">${l.parcela.n}/${l.parcela.de}</span>` : ''}</b><small>${DATA_CURTA(l.data)} · <span class="num ${l.tipo === 'receita' ? 'pos' : 'neg'}">${l.tipo === 'receita' ? '+' : '−'} ${F.brl(l.valor)}</span></small></span></label><select name="cat-${i}" aria-label="Categoria de ${esc(l.desc)}">${opcCat(l.tipo, sug)}</select></div>`; }).join('');
     abrir(`Importar ${lista.length} lançamentos`, `<p class="mut">Revise antes de importar. Sugerimos a categoria pelo seu histórico e por palavras comuns (mercado, posto, farmácia…). Desmarque o que não quiser. Itens repetidos são ignorados.</p>
       ${lido.cartao ? '<p class="mut">Este arquivo é uma <b>fatura de cartão</b>: escolha o cartão abaixo.</p>' : ''}
       ${(() => { const ds = lista.filter((x) => x.tipo === 'despesa'); const tot = F.arred(ds.reduce((t, x) => t + x.valor, 0)); const pa = ds.filter((x) => x.parcela); const falta = F.arred(pa.reduce((t, x) => t + x.valor * (x.parcela.de - x.parcela.n), 0)); return `<div class="rep-resumo"><b>${ds.length} compras, total ${F.brl(tot)}</b>${pa.length ? `<br>${pa.length} parceladas. Ainda faltam ${F.brl(falta)} em parcelas nas próximas faturas.` : ''}${lido.vencimento ? `<br>Fatura com vencimento em ${DATA_CURTA(lido.vencimento)}.` : ''}</div>`; })()}
+      ${lido.cartao && d.cartoes.length ? campo('De que mês é esta fatura? (mês do vencimento)', `<select name="mesfat">${meses.map((x) => `<option value="${x}" ${x === mesIni ? 'selected' : ''}>${esc(nomeMes(x))}</option>`).join('')}</select>`) : ''}
       ${lista.some((x) => x.parcela) ? troca('futuras', 'Já lançar as parcelas que faltam nas próximas faturas', true) : ''}
       ${campo('Importar para', radios('conta', contas, inicial))}
       ${troca('inverter', 'Neste arquivo as compras do cartão aparecem como valores positivos', false)}
@@ -1951,12 +1961,11 @@
         const tipo = inverter ? (l.tipo === 'receita' ? 'despesa' : 'receita') : l.tipo;
         if (cartao && tipo === 'receita') return;
         const x = { ...l, tipo, id: uid(), conta, boleto: false, pago: !cartao, categoria: fd.get('cat-' + i) || 'Outros' };
+        /* tudo desta fatura cai no mês escolhido: quem já estava nele mantém a data da compra */
+        const cc = cartao ? d.cartoes.find((y) => y.id === F.idCartao({ conta })) : null; const vm = fd.get('mesfat') || (lido.vencimento || '').slice(0, 7);
+        if (cc && vm && F.faturaDe(cc, x.data).mes !== vm) { const nova = dataNaFatura(cc, vm); if (nova) { x.nota = `Compra de ${DATA_CURTA(x.data)}`; x.data = nova; } }
         if (l.parcela) {
-          const cc = cartao ? d.cartoes.find((y) => y.id === F.idCartao({ conta })) : null; delete x.parcela;
-          if (cc && lido.vencimento) { /* a parcela cai na fatura deste PDF, não na data da compra original */
-            const vm = lido.vencimento.slice(0, 7); const fm = Number(cc.fechamento) < Number(cc.vencimento) ? vm : F.somaMes(vm, -1); const cand = `${fm}-${String(Math.max(1, Number(cc.fechamento) - 1)).padStart(2, '0')}`;
-            if (F.faturaDe(cc, cand).mes === vm) x.data = cand;
-          }
+          delete x.parcela;
           const base = x.desc; const serie = uid(); Object.assign(x, { desc: `${base} (${l.parcela.n}/${l.parcela.de})`, serie, n: l.parcela.n, de: l.parcela.de, modoSerie: 'parcelado', freq: 'mes' });
           if (repetido(x)) { ignorados++; return; }
           marcar(x); d.lancs.push(x); n++;
@@ -1969,6 +1978,7 @@
         if (repetido(x)) { ignorados++; return; }
         marcar(x); d.lancs.push(x); n++;
       });
+      if (cartao && fd.get('mesfat')) { V.cartao = F.idCartao({ conta }); V.fmes = fd.get('mesfat'); V.tela = 'cartoes'; }
       salvar(); render(); aviso(`${n} lançamentos importados${ignorados ? ` (${ignorados} repetidos ignorados)` : ''}.`);
     });
   }
