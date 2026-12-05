@@ -2,7 +2,7 @@
 declare(strict_types=1);
 /* Lepvi Finanças: peças compartilhadas da API (banco, segurança, e-mail). Produto separado do site e do Hub. */
 
-const VERSAO_TERMOS = '2026-11-25'; // ao mudar, quem já tem conta vê o aviso e aceita de novo (aceitar_termos)
+const VERSAO_TERMOS = '2026-12-05'; // ao mudar, quem já tem conta vê o aviso e aceita de novo (aceitar_termos)
 const SESSAO_DIAS = 14;
 
 function cfg(): array

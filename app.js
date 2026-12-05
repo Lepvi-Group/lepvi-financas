@@ -168,20 +168,19 @@
     }
     const ic = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
     const selos = [
-      [ic('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'), 'Dados cifrados', 'Seus lançamentos ficam ilegíveis para qualquer outra pessoa.'],
-      [ic('<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>'), 'Em conformidade com a LGPD', 'Você baixa ou apaga tudo quando quiser.'],
-      [ic('<path d="M3 21h18M5 21V10m14 11V10M9 21v-7m6 7v-7M3 10l9-6 9 6"/><path d="M4 4l16 16" stroke-width="2.2"/>'), 'Sem acesso ao seu banco', 'Nunca pedimos senha de banco nem movimentamos dinheiro.'],
+      [ic('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'), 'Dados protegidos', 'Cifrados e só seus.'],
+      [ic('<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>'), 'LGPD', 'Baixe ou apague tudo quando quiser.'],
+      [ic('<path d="M3 21h18M5 21V10m14 11V10M9 21v-7m6 7v-7M3 10l9-6 9 6"/><path d="M4 4l16 16" stroke-width="2.2"/>'), 'Sem senha de banco', 'Não mexemos no seu dinheiro.'],
     ];
     return `<section class="entrada">
       <aside class="vitrine">
         <span class="vit-luz l1" aria-hidden="true"></span><span class="vit-luz l2" aria-hidden="true"></span>
         <div class="vit-marca" role="img" aria-label="Lepvi Finanças"><svg viewBox="0 0 100 100" aria-hidden="true" fill="currentColor"><path d="M10 24L34 0V64L46 76H90L66 100H10Z"/><path d="M60 26H84V50H60Z"/></svg><span>Lepvi <b>Finanças</b></span></div>
         <h2>Suas finanças,<br><em>sem susto.</em></h2>
-        <p class="vit-p">Contas, cartões e boletos de você e da sua empresa em um só lugar, com aviso por e-mail antes de cada vencimento.</p>
-        <ul class="vit-lista"><li><i aria-hidden="true">✓</i>Fatura de cada cartão, mês a mês</li><li><i aria-hidden="true">✓</i>Aviso antes, no dia e depois de vencer</li><li><i aria-hidden="true">✓</i>Orçamento por categoria e objetivos</li></ul>
+        <ul class="vit-lista"><li><i aria-hidden="true">✓</i>Contas e cartões num só lugar</li><li><i aria-hidden="true">✓</i>Aviso antes de vencer</li><li><i aria-hidden="true">✓</i>Simples de usar</li></ul>
         <div class="vit-cards" aria-hidden="true">
           <div class="mini c1"><small>Saldo geral</small><b>R$ 12.572,00</b><div class="mini-barra"><i></i></div></div>
-          <div class="mini c2"><span class="ponto"></span><span class="mini-t"><b>Fatura Nubank</b><small>vence em 3 dias</small></span><b>R$ 1.250,00</b></div>
+          <div class="mini c2"><span class="ponto"></span><span class="mini-t"><b>Fatura do cartão</b><small>vence em 3 dias</small></span><b>R$ 1.250,00</b></div>
           <div class="mini c3"><span class="mini-rosca"></span><span class="mini-t"><small>Gastos do mês</small><b>Mercado 32%</b></span></div>
         </div>
       </aside>
@@ -262,7 +261,7 @@
   function pedirNovoAceite() {
     return new Promise((ok) => {
       abrir('Atualizamos os nossos termos', `<p class="rep-resumo">Para continuar, leia e aceite a nova versão dos <a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a> e da <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</p>
-        <p class="mut">O que mudou: as regras da assinatura (R$ 9,99 por mês, cancelamento e arrependimento em 7 dias), o Asaas como plataforma de pagamento e quanto tempo guardamos os registros de pagamento.</p>
+        <p class="mut">O que mudou: o nome do nosso encarregado de dados, a base legal da conexão com o banco e do espaço compartilhado (o seu consentimento), a leitura de prints e fotos de fatura no seu aparelho e onde achar "Baixar meus dados" e "Excluir meu cadastro".</p>
         <div class="botoes rodape-form"><button class="btn sec" type="button" data-fechar>Agora não</button><button class="btn" type="submit">Li e concordo</button></div>`,
       async () => { try { const r = await api('aceitar_termos', { aceite: true }); USER.info = r.usuario; aviso('Obrigado! Aceite registrado.'); } catch (e) { aviso(e.message); } });
       dlg.addEventListener('close', () => ok(), { once: true });
@@ -675,7 +674,7 @@
     const cor = l.tipo === 'receita' || l.valor < 0 ? 'pos' : transf ? '' : 'neg';
     /* data de cada lançamento (na parcela, o dia da compra) e etiqueta das parceladas; o banco não informa a hora */
     const compra = /Compra de (\d{2}\/\d{2})/.exec(l.nota || '');
-    const dia = compra ? `compra em ${compra[1]}` : new Date(l.data + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }).replace('.', '');
+    const dia = compra ? (DATA_CURTA(l.data) !== compra[1] ? `${DATA_CURTA(l.data)} · compra em ${compra[1]}` : `compra em ${compra[1]}`) : new Date(l.data + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }).replace('.', '');
     const parc = l.modoSerie === 'parcelado' && l.n && l.de; const faltam = parc ? l.de - l.n : 0;
     const etiqueta = parc ? ` <span class="selo parc">Parcela ${l.n} de ${l.de} · ${faltam ? `${faltam === 1 ? 'falta 1' : `faltam ${faltam}`}` : 'última'}</span>` : '';
     const titulo = l.desc ? (parc ? l.desc.replace(/ \(\d+\/\d+\)$/, '') : l.desc) : (transf ? 'Transferência' : l.categoria);

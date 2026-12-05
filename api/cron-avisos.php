@@ -122,6 +122,22 @@ function resumo_semanal_rodar(string $hoje): int
 if (in_array('--lembrete', $argv, true)) { echo date('c') . ' lembretes enviados: ' . lembrete_lancar_rodar($hoje) . "\n"; exit; }
 if (in_array('--semanal', $argv, true)) { echo date('c') . ' resumos enviados: ' . resumo_semanal_rodar($hoje) . "\n"; exit; }
 
+/* Aviso de erro para a Larissa (e-mail; no Finanças o WhatsApp fica de fora por decisão dela). */
+function alertar_falha(string $titulo, string $detalhe): void
+{
+    $corpo = '<p><b>' . htmlspecialchars($titulo) . '</b> em ' . date('d/m/Y H:i') . ' (Brasília).</p><pre style="white-space:pre-wrap;font-size:13px">' . htmlspecialchars($detalhe) . '</pre><p>Veja o log do cron na Hostinger e rode de novo com <code>php cron-avisos.php</code> se precisar.</p>';
+    foreach (['larissaflausino05@gmail.com', 'lepvi@lepvi.com.br'] as $para) { try { enviar_email($para, '⚠️ Lepvi Finanças: ' . $titulo, $corpo); } catch (Throwable $e) { error_log('[lepvi-financas alerta] ' . $e->getMessage()); } }
+}
+/* Cópia diária dos dados (já cifrados no banco) em api/_copias, bloqueada na web. Guarda 7 dias; confere que o arquivo gravou. */
+function copia_dos_dados(string $hoje): int
+{
+    $pasta = __DIR__ . '/_copias'; if (!is_dir($pasta) && !mkdir($pasta, 0750, true)) throw new RuntimeException('não consegui criar a pasta de cópias');
+    $linhas = db()->query('SELECT usuario_id, conteudo, versao, atualizado_em FROM dados')->fetchAll(PDO::FETCH_ASSOC);
+    $alvo = "$pasta/dados-$hoje.json.gz";
+    if (file_put_contents($alvo, gzencode(json_encode($linhas, JSON_UNESCAPED_UNICODE) ?: '[]', 9)) === false || filesize($alvo) < 20) throw new RuntimeException('a cópia não gravou direito');
+    foreach (glob("$pasta/dados-*.json.gz") ?: [] as $velho) { if (preg_match('/dados-(\d{4}-\d{2}-\d{2})\.json\.gz$/', $velho, $mm) && $mm[1] < date('Y-m-d', strtotime($hoje . ' -7 days'))) @unlink($velho); }
+    return count($linhas);
+}
 $usuarios = db()->query('SELECT * FROM usuarios WHERE avisos = 1 AND email_verificado = 1')->fetchAll();
 $enviados = 0;
 foreach ($usuarios as $u) {
@@ -187,14 +203,18 @@ foreach ($usuarios as $u) {
         . $bloco('Já venceram', '#B42318', $secoes['atrasado'])
         . $bloco('Vencem amanhã', '#2D4BFF', $secoes['breve'])
         . $blocoOrc($secoes['orc'])
-        . '<p style="font-size:14px;color:#4A4944;margin-top:22px">Depois de pagar, marque como pago na plataforma para o aviso parar. Para desligar estes e-mails: Mais opções → Minha conta.</p>';
+        . '<p style="font-size:14px;color:#4A4944;margin-top:22px">Depois de pagar, marque como pago na plataforma para o aviso parar. Para desligar estes e-mails: Meu perfil → Preferências.</p>';
     $assunto = ($secoes['hoje'] ? '⏰ Vence hoje' : ($secoes['atrasado'] ? '⚠️ Vencimento atrasado' : ($secoes['breve'] ? '🔔 Vence amanhã' : '📊 Orçamento do mês'))) . ' · ' . $total . ($total === 1 ? ' item' : ' itens') . ' no Lepvi Finanças';
     if (enviar_email($u['email'], $assunto, email_html('Seus vencimentos', $corpo, 'Abrir o Lepvi Finanças', rtrim(cfg()['site_url'], '/') . '/'))) {
         foreach ($marcar as $ch) db()->prepare('INSERT INTO avisos (usuario_id, chave, enviado_em) VALUES (?,?,?)')->execute([$u['id'], $ch, agora()]);
         $enviados++;
     }
 }
-$lembretes = lembrete_lancar_rodar($hoje);
-$assin = assinatura_avisos_rodar($hoje);
-try { $bancos = pluggy_sincronizar_todos(); } catch (Throwable $e) { $bancos = 0; error_log('[lepvi-financas pluggy] ' . $e->getMessage()); }
-echo date('c') . " avisos enviados: $enviados, lembretes: $lembretes, assinatura: $assin, movimentações do banco: $bancos\n";
+$falhas = [];
+$tentar = function (string $nome, callable $f) use (&$falhas) { try { return $f(); } catch (Throwable $e) { $falhas[] = $nome . ': ' . $e->getMessage(); error_log('[lepvi-financas ' . $nome . '] ' . $e->getMessage()); return 0; } };
+$lembretes = $tentar('lembretes', fn() => lembrete_lancar_rodar($hoje));
+$assin = $tentar('assinatura', fn() => assinatura_avisos_rodar($hoje));
+$bancos = $tentar('banco conectado', fn() => pluggy_sincronizar_todos());
+$copiados = $tentar('cópia dos dados', fn() => copia_dos_dados($hoje));
+if ($falhas) alertar_falha('Rotina diária com erro', implode("\n", $falhas));
+echo date('c') . " avisos enviados: $enviados, lembretes: $lembretes, assinatura: $assin, movimentações do banco: $bancos, cópias: $copiados\n";
