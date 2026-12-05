@@ -188,6 +188,7 @@
       <div class="auth">
         <div class="card auth-c"><h1>${titulo}</h1>${modo === 'entrar' ? '<p class="mut">Que bom ter você aqui. Entre para ver suas contas.</p>' : ''}${corpo}</div>
         <ul class="selos">${selos.map(([i, t, d]) => `<li>${i}<span><b>${t}</b><small>${d}</small></span></li>`).join('')}</ul>
+        ${instalado() ? '' : '<button class="btn sec bloco" type="button" data-acao="instalar">📲 Instalar o aplicativo no celular</button>'}
         <p class="mut auth-seg"><a href="controle-financeiro.html">Conheça o Lepvi Finanças</a> · <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a> · <a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a></p>
       </div></section>`;
   }
@@ -964,6 +965,17 @@
   }
 
   const svg = (d) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  /* aplicativo sem loja: o próprio site vira ícone na tela inicial (Android pede sozinho; iPhone é pelo menu Compartilhar) */
+  let pedidoInstalar = null;
+  function instalado() { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
+  async function instalar() {
+    if (pedidoInstalar) { const p = pedidoInstalar; pedidoInstalar = null; p.prompt(); return; }
+    const iphone = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const passos = iphone
+      ? ['Abra <b>financas.lepvi.com.br</b> no <b>Safari</b>.', 'Toque no botão <b>Compartilhar</b> (quadrado com a seta para cima).', 'Escolha <b>Adicionar à Tela de Início</b>.', 'Toque em <b>Adicionar</b>.']
+      : ['Abra <b>financas.lepvi.com.br</b> no <b>Chrome</b>.', 'Toque no menu <b>⋮</b>, no canto de cima.', 'Escolha <b>Instalar aplicativo</b> (ou <b>Adicionar à tela inicial</b>).', 'Confirme em <b>Instalar</b>.'];
+    abrir('Instalar o aplicativo', `<p class="mut">${iphone ? 'No iPhone' : 'No celular Android'}, sem App Store nem Play Store:</p><ol>${passos.map((x) => `<li style="margin:8px 0">${x}</li>`).join('')}</ol><p class="mut">O ícone <b>Lepvi Finanças</b> aparece na tela inicial e abre em tela cheia.</p><div class="botoes rodape-form"><button class="btn" type="button" data-fechar>Entendi</button></div>`);
+  }
   const LI = {
     bell: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/>',
     texto: '<path d="M3 19l5-14 5 14M5 14h6M15 19l3.5-9 3.5 9M16.5 16h4"/>',
@@ -1013,6 +1025,7 @@
       + linha({ icone: LI.escudo, titulo: 'Bancos conectados', desc: V.of && V.of.conexoes.length ? `${V.of.conexoes.length} banco(s) conectado(s)` : 'Conecte o banco grátis pelo Meu Pluggy', attrs: 'data-acao="openfinance"' })) : ''}
     ${grupo('Divisão de despesas',
       linha({ icone: LI.copia, titulo: 'Quem deve a sua parte', desc: (() => { const s = F.saldosDivisao(d.lancs); return s.length ? `${s.length} pessoa(s) a acertar · ${m(s.reduce((t, x) => t + x.total, 0))}` : 'Despesas divididas com casal ou sócios'; })(), attrs: 'data-acao="divisoes"' }))}
+    ${instalado() ? '' : grupo('Aplicativo', linha({ icone: LI.copia, titulo: 'Instalar o aplicativo', desc: 'Ícone na tela inicial do celular, sem loja', attrs: 'data-acao="instalar"' }))}
     ${grupo('Configurações',
       linha({ icone: LI.texto, titulo: 'Configurações da plataforma', desc: 'Ordem dos lançamentos, saldo diário, sugestões', attrs: 'data-acao="config"' }))}
     ${grupo('Compartilhar',
@@ -1993,7 +2006,7 @@
 
   /* PDF da fatura: lê o texto no próprio aparelho (pdf.js, carregado só quando preciso). Nada do arquivo sai do navegador. */
   async function carregarPdfJs() {
-    if (!window.pdfjsLib) { window.pdfjsLib = await import('./vendor/pdfjs/pdf.min.js?v=106'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js?v=106'; }
+    if (!window.pdfjsLib) { window.pdfjsLib = await import('./vendor/pdfjs/pdf.min.js?v=107'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js?v=107'; }
     return window.pdfjsLib;
   }
   async function lerPDF(bytes) {
@@ -2172,6 +2185,7 @@
     const d = D(); const id = t.dataset.id; const a = t.dataset.acao;
     const acoes = {
       acess: () => formAcess(),
+      instalar: () => instalar(),
       busca: () => formBusca(),
       compartilhar: () => formCompartilhar(),
       notif: () => formNotif(),
@@ -2337,5 +2351,7 @@
   }
   aplicarAcess();
   iniciar();
+  window.addEventListener('beforeinstallprompt', (ev) => { ev.preventDefault(); pedidoInstalar = ev; });
+  window.addEventListener('appinstalled', () => { pedidoInstalar = null; aviso('Aplicativo instalado. Procure o ícone na tela inicial.', 'ok'); });
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

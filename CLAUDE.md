@@ -76,3 +76,4 @@ Bases e repositórios de referência da Larissa: consulte a seção "Repositóri
 - v103/v104 (04/12/2026): Cartões redesenhada: mês único (.cmes, fixo no topo, começa no mês atual, vale para todos os cartões; trocar de cartão não muda o mês), resumo somado (total/pago/falta), abas por cartão (.cabas) e título "Cartão · mês".
 - v105 (04/12/2026): Lançamentos mostra compra no cartão no mês do vencimento da fatura (F.dataVista). PDF importado pode trazer "Dia de fechamento:", "Limite total do cartão: R$", "Limite disponível: R$", "Situação: fatura paga" (atualiza o cartão); opção "Já paguei, não mexer no saldo".
 - v106 (04/12/2026): cartão de banco reconhecido usa sempre a cor do banco (Bradesco vermelho).
+- v107 (05/12/2026): aplicativo instalável sem loja (PWA): ícones PNG, manifesto, botão "Instalar" na entrada e em Mais opções (Android usa beforeinstallprompt; iPhone mostra os passos).
