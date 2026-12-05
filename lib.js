@@ -744,7 +744,15 @@
     return lista;
   }
 
-  const api = { iconeDoNome, parcelaDaDescricao, conciliar, lerFaturaPDF, corSegura, iconeSeguro, responder, bancoVisual, BANCOS, vincularSaldoBanco, ritmoOrcamento, decimoTerceiro, ferias, desempenho, acertarSaldoInicial, saldoAteDia, interpretarTexto, projecaoSaldo, gastosAnormais, reservaEmergencia, simularDividas, aReceber, dreMes, limiteMei, juntarDados, sobraPorDia, assinaturas, jurosCompostos, desafio52, contasDoMes, dividir, saldosDivisao, metaObjetivo, CATEGORIAS, catInfo, fluxoMes, sugerirCategoria, comparativo, maioresGastos, resumoPorTag, evolucao, orcamentoMes, arred, brl, mesDe, somaMes, hojeISO, faturaDe, resumoMes, faturas, aPagar, limiteUsado, saldoConta, lerOFX, lerCSV, textoArquivo, numeroBR, ehCartao, idCartao };
+  /* Conserta parcela importada que a edição renumerou (5/5 virava 1/1): a identidade da linha do PDF guarda o número certo. */
+  function restaurarParcela(l) {
+    const m = l && l.modoSerie === 'parcelado' && /^pdf\|.*\|(\d+)\/(\d+)\|\d+$/.exec(l.ref || '');
+    if (!m || !(l.n < Number(m[1]))) return l;
+    l.n = Number(m[1]); l.de = Number(m[2]); l.desc = `${String(l.desc).replace(/ \(\d+\/\d+\)$/, '')} (${l.n}/${l.de})`;
+    return l;
+  }
+
+  const api = { restaurarParcela, iconeDoNome, parcelaDaDescricao, conciliar, lerFaturaPDF, corSegura, iconeSeguro, responder, bancoVisual, BANCOS, vincularSaldoBanco, ritmoOrcamento, decimoTerceiro, ferias, desempenho, acertarSaldoInicial, saldoAteDia, interpretarTexto, projecaoSaldo, gastosAnormais, reservaEmergencia, simularDividas, aReceber, dreMes, limiteMei, juntarDados, sobraPorDia, assinaturas, jurosCompostos, desafio52, contasDoMes, dividir, saldosDivisao, metaObjetivo, CATEGORIAS, catInfo, fluxoMes, sugerirCategoria, comparativo, maioresGastos, resumoPorTag, evolucao, orcamentoMes, arred, brl, mesDe, somaMes, hojeISO, faturaDe, resumoMes, faturas, aPagar, limiteUsado, saldoConta, lerOFX, lerCSV, textoArquivo, numeroBR, ehCartao, idCartao };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Fin = api;
 })(typeof window !== 'undefined' ? window : globalThis);

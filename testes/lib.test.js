@@ -393,3 +393,11 @@ test('fatura do Bradesco: taxa da coluna ao lado não vira valor; compra em dól
   const r = F.lerFaturaPDF(['15/11 CLARO 35988722780 SOROCABA 31,90 Rotativo 15,82', '21/11 PASTELARIA PAULISTA ALFENAS 19,50 15,82 %', '03/11 ANTHROPIC* CLAUDE SUB 110,00 4152360599 5,7900 121,82 3,99']);
   assert.deepEqual(r.map((x) => x.valor), [31.9, 19.5, 121.82]);
 });
+
+test('parcela importada renumerada pela edição volta ao número do PDF', () => {
+  const l = { modoSerie: 'parcelado', n: 1, de: 1, desc: 'LOJA (1/1)', ref: 'pdf|2026-07-01|59.78|LOJA|5/5|1' };
+  F.restaurarParcela(l);
+  assert.deepStrictEqual([l.n, l.de, l.desc], [5, 5, 'LOJA (5/5)']);
+  const ok = { modoSerie: 'parcelado', n: 6, de: 9, desc: 'X (6/9)', ref: 'pdf|a|1|X|4/9|1' };
+  assert.strictEqual(F.restaurarParcela(ok).n, 6);
+});

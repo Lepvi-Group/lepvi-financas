@@ -31,6 +31,7 @@
       /* cor e ícone vão para atributos/HTML: só aceita cor hexadecimal e ícone sem marcação (cópia de segurança de terceiros não injeta nada) */
       d.contas.forEach((c, i) => { c.cor = F.corSegura(c.cor, CORES[i % CORES.length]); });
       d.cartoes.forEach((c, i) => { c.cor = F.corSegura(c.cor, CORES[(i + 1) % CORES.length]); });
+      (d.lancs || []).forEach(F.restaurarParcela);
       ['despesa', 'receita'].forEach((t) => { ((d.cats && d.cats[t]) || []).forEach((c) => { c.cor = F.corSegura(c.cor, '#94A3B8'); c.icone = F.iconeSeguro(c.icone); }); });
     });
     mesclarEmpresa(s);
@@ -42,7 +43,7 @@
   const S = norm({ perfil: 'pessoal', dados: {} }); // dados financeiros: só em memória e no servidor (nunca no aparelho)
   const USER = { logado: false, info: null };
   try { const p = JSON.parse(localStorage.getItem(PREFS)); if (p) { S.texto = p.texto; S.escala = p.escala; S.tema = p.tema; S.semMovimento = p.semMovimento; S.destacar = p.destacar; S.contraste = p.contraste; S.oculto = p.oculto; S.ordem = p.ordem; S.saldoDiario = p.saldoDiario; S.sugestoes = p.sugestoes; S.dispensados = Array.isArray(p.dispensados) ? p.dispensados : []; } } catch (e) { /* sem preferências guardadas */ }
-  const V = { tela: 'inicio', mes: F.mesDe(F.hojeISO()), filtro: 'todos', sub: 'todos', q: '', plano: 'orc', reltipo: 'despesa', cartao: null, fmes: null, auth: 'entrar', token: '', msg: '' };
+  const V = { sel: null, tela: 'inicio', mes: F.mesDe(F.hojeISO()), filtro: 'todos', sub: 'todos', q: '', plano: 'orc', reltipo: 'despesa', cartao: null, fmes: null, auth: 'entrar', token: '', msg: '' };
   const D = () => S.dados[S.perfil];
 
   /* ---------- servidor: conta, sessão e dados ---------- */
@@ -628,6 +629,16 @@
     return lista;
   };
   const iconePix = (tipo) => `<span class="pix-ic" role="img" aria-label="${tipo === 'receita' ? 'PIX recebido' : 'PIX enviado'}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#12877B" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2l3.3 3.3L12 9.8 8.7 6.5zM12 20.8l-3.3-3.3 3.3-3.3 3.3 3.3zM3.2 12l3.3-3.3L9.8 12l-3.3 3.3zM20.8 12l-3.3 3.3-3.3-3.3 3.3-3.3z"/></svg><i class="pix-seta ${tipo === 'receita' ? 'in' : 'out'}" aria-hidden="true">${tipo === 'receita' ? '↙' : '↗'}</i></span>`;
+  /* devolve ao formulário o que a pessoa já tinha preenchido (e escolhe a categoria recém-criada) */
+  function repor(antes, categoria) {
+    const els = [...dlg.querySelectorAll('input,select,textarea')];
+    antes.forEach(([nome, valor, tipo, marcado]) => els.filter((e) => e.name === nome).forEach((e) => {
+      if (tipo === 'radio') { if (e.value === valor && marcado) e.checked = true; } else if (tipo === 'checkbox') e.checked = marcado; else e.value = valor;
+    }));
+    const c = categoria && els.find((e) => e.name === 'categoria' && e.value === categoria); if (c) c.checked = true;
+    const v = els.find((e) => e.name === 'valor'); if (v) v.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
   function itemLanc(l) {
     const transf = l.tipo === 'transf';
     let info = transf ? { icone: '🔁', cor: '#2D4BFF' } : catInfo(l.categoria, l.tipo);
@@ -643,7 +654,28 @@
     const etiqueta = parc ? ` <span class="selo parc">Parcela ${l.n} de ${l.de} · ${faltam ? `${faltam === 1 ? 'falta 1' : `faltam ${faltam}`}` : 'última'}</span>` : '';
     const titulo = l.desc ? (parc ? l.desc.replace(/ \(\d+\/\d+\)$/, '') : l.desc) : (transf ? 'Transferência' : l.categoria);
     const visto = cartao ? '' : `<button class="visto ${l.pago ? 'on' : ''}" type="button" data-acao="alternar" data-id="${l.id}" aria-label="Pago ou recebido: ${esc(l.desc || l.categoria)}" aria-pressed="${!!l.pago}">${l.pago ? '✓' : ''}</button>`;
+    if (V.sel && !transf) { const on = V.sel.has(l.id); return `<li><button class="item marcar" type="button" data-acao="marcar" data-id="${l.id}" aria-pressed="${on}"><span class="caixa" aria-hidden="true">✓</span><span class="ic" style="background:${info.cor}22">${info.icone}</span><span class="txt"><strong>${esc(titulo)}</strong><span class="item-data">📅 ${dia}${etiqueta}</span><span>${sub}</span></span><span class="val num ${cor}">${sinal}${m(Math.abs(l.valor))}</span></button></li>`; }
     return `<li><div class="item"><button class="item" style="border:0;padding:0;flex:1;min-width:0" type="button" data-acao="editar" data-id="${l.id}"><span class="ic" style="background:${info.cor}22">${info.icone}</span><span class="txt"><strong>${esc(titulo)}</strong><span class="item-data">📅 ${dia}${etiqueta}</span><span>${sub}${!l.pago && !cartao ? ' · <span class="selo hoje">Pendente</span>' : ''}</span></span><span class="val num ${cor}">${sinal}${m(Math.abs(l.valor))}</span></button>${visto}<button class="mais-lanc" type="button" data-acao="menu-lanc" data-id="${l.id}" aria-label="Editar ou excluir: ${esc(l.desc || l.categoria)}" title="Editar ou excluir">⋯</button></div></li>`;
+  }
+  const txtSel = () => `${V.sel.size} ${V.sel.size === 1 ? 'selecionado' : 'selecionados'}`;
+  const barraSel = () => (V.sel
+    ? `<div class="barra-sel" role="toolbar" aria-label="Selecionar vários"><b id="sel-n" aria-live="polite">${txtSel()}</b><button class="btn mini sec" type="button" data-acao="sel-todos">Marcar todos</button><button class="btn mini" type="button" data-acao="sel-cat">Mudar categoria</button><button class="link" type="button" data-acao="sel-sair">Cancelar</button></div>`
+    : '<div class="sel-abrir"><button class="link" type="button" data-acao="sel-abrir">☑ Selecionar vários</button></div>');
+  function marcar(botao, on) { if (on) V.sel.add(botao.dataset.id); else V.sel.delete(botao.dataset.id); botao.setAttribute('aria-pressed', String(on)); $('#sel-n').textContent = txtSel(); }
+  function formCategoriaMassa() {
+    const d = D(); const escolhidos = d.lancs.filter((l) => V.sel.has(l.id));
+    if (!escolhidos.length) { aviso('Marque pelo menos um lançamento.'); return; }
+    const tipo = escolhidos[0].tipo;
+    if (escolhidos.some((l) => l.tipo !== tipo)) { aviso('Marque só despesas ou só receitas: as categorias são diferentes.'); return; }
+    const cats = catsDe(tipo).filter((c) => c.nome !== 'Cartão'); const series = new Set(escolhidos.map((l) => l.serie).filter(Boolean));
+    abrir(`Categoria de ${escolhidos.length} ${escolhidos.length === 1 ? 'lançamento' : 'lançamentos'}`, `${campo('Nova categoria', radios('categoria', cats.map((c) => [c.nome, c.nome, c.icone]), cats[0].nome, 'cats').replace(/<\/div>$/, '<button type="button" class="nova-cat" data-nova-cat><em>＋</em>Nova categoria</button></div>'))}
+      ${series.size ? troca('series', 'Mudar também as outras parcelas e repetições', true) : ''}
+      <div class="botoes rodape-form"><button class="btn sec" type="button" data-fechar>Cancelar</button><button class="btn" type="submit">Mudar categoria</button></div>`,
+    (fd) => {
+      const cat = fd.get('categoria'); const juntas = fd.get('series');
+      d.lancs.forEach((l) => { if (l.tipo === tipo && (V.sel.has(l.id) || (juntas && series.has(l.serie)))) l.categoria = cat; });
+      V.sel = null; salvar(); render(); aviso('Categoria atualizada.', 'ok');
+    }, (f) => { $('[data-nova-cat]', f).onclick = () => formCategoria(tipo, (nome) => { formCategoriaMassa(); repor([], nome); }); });
   }
   function excluirLanc(base) {
     const d = D(); soltarAnexos([base]); d.lancs = d.lancs.filter((x) => x.id !== base.id); salvar(); render(); aviso('Lançamento excluído.');
@@ -793,6 +825,7 @@
     return `<div class="tit"><h1>Lançamentos</h1></div>${abas}${seletorMes()}
       <input class="busca" id="busca" type="search" placeholder="Buscar por descrição, categoria ou conta" value="${esc(V.q)}" aria-label="Buscar lançamentos">
       <div class="chips">${chip('todos', 'Todos')}${chip('receita', 'Receitas')}${chip('despesa', 'Despesas')}${chip('transf', 'Transferências')}</div>
+      ${barraSel()}
       <div id="lista-lancs">${listaLancs()}</div>`;
   }
 
@@ -844,7 +877,7 @@
       return `<section class="card"><h2 class="secao" style="margin-top:0">Parcelas que ainda vão cair</h2><p class="mut">Compras parceladas deste cartão que entram nas próximas faturas. Ao todo, ainda faltam <b class="num">${m(total)}</b>.</p><ul class="lista">${lista.map((x) => { const n = x.itens.length; const fim = x.itens[n - 1].mes; return `<li style="padding:10px 0"><div class="vm-par"><b>${esc(x.nome)}</b><b class="num">${m(x.itens[0].valor)} <small class="mut">por mês</small></b></div><small class="mut">${n === 1 ? `Falta 1 parcela (a ${x.itens[0].n} de ${x.de})` : `Faltam ${n} parcelas (da ${x.itens[0].n} à ${x.itens[n - 1].n}, de ${x.de})`} · última em ${esc(nomeMes(fim))}</small></li>`; }).join('')}</ul></section>`;
     })()}
     ${cats.length ? `<section class="card"><h2 class="secao" style="margin-top:0">Onde esta fatura foi gasta</h2>${cats.map(([nome, v]) => { const i = catInfo(nome, 'despesa'); const pc = total ? Math.round((v / total) * 100) : 0; return `<div style="margin:8px 0"><div class="vm-par"><span>${i.icone} ${esc(nome)}</span><span class="num">${m(v)} · ${pc}%</span></div><div class="barra ok" style="margin-top:4px"><i style="width:${pc}%"></i></div></div>`; }).join('')}</section>` : ''}
-    ${itens.length ? `<div class="card" style="padding:4px 14px"><ul class="lista">${itens.map(itemLanc).join('')}</ul></div>` : `<div class="card vazio"><span class="emoji">🧾</span><p>Nenhuma compra nesta fatura. Lance uma compra no cartão ou importe o extrato do banco em Mais opções.</p><button class="btn" type="button" data-acao="novo-no-cartao" data-id="${c.id}">Lançar compra no ${esc(c.nome)}</button></div>`}`;
+    ${itens.length ? `${barraSel()}<div class="card" style="padding:4px 14px"><ul class="lista">${itens.map(itemLanc).join('')}</ul></div>` : `<div class="card vazio"><span class="emoji">🧾</span><p>Nenhuma compra nesta fatura. Lance uma compra no cartão ou importe o extrato do banco em Mais opções.</p><button class="btn" type="button" data-acao="novo-no-cartao" data-id="${c.id}">Lançar compra no ${esc(c.nome)}</button></div>`}`;
   }
 
   function ritmoTxt(o) {
@@ -1138,7 +1171,7 @@
     if (V.tela === 'inicio' && S.inicio) document.querySelectorAll('#tela [data-bloco]').forEach((el) => { if (S.inicio[el.dataset.bloco] === false) el.remove(); });
     entradaDaTela(); atualizarSino();
   }
-  const ir = (t) => { V.tela = t; render(); window.scrollTo(0, 0); };
+  const ir = (t) => { V.sel = null; V.tela = t; render(); window.scrollTo(0, 0); };
 
   /* ---------- sheets e formulários ---------- */
   const dlg = $('#dlg');
@@ -1236,7 +1269,9 @@
     if (restam < aPartir.length) { const fora = aPartir.slice(restam); soltarAnexos(fora); d.lancs = d.lancs.filter((x) => !fora.includes(x)); }
     else if (restam > aPartir.length) { const modelo = aPartir[aPartir.length - 1]; for (let i = aPartir.length; i < restam; i++) d.lancs.push({ ...modelo, id: uid(), data: dataSerie(alvo.data, modelo.freq || 'mes', i), pago: false, divisao: undefined }); }
     const final = d.lancs.filter((x) => x.serie === alvo.serie).sort((a, b) => a.data.localeCompare(b.data));
-    final.forEach((x, i) => { x.n = i + 1; x.de = final.length; if (x.modoSerie === 'parcelado') x.desc = semSufixo(x.desc) + ` (${i + 1}/${final.length})`; });
+    /* fatura importada começa no meio (ex.: 4/12): a numeração continua de onde estava */
+    const ini = Math.min(...lista.map((x) => x.n || 1)); const de = ini + final.length - 1;
+    final.forEach((x, i) => { x.n = ini + i; x.de = de; if (x.modoSerie === 'parcelado') x.desc = semSufixo(x.desc) + ` (${x.n}/${de})`; });
   }
   const ROT_FREQ = { semana: 'toda semana', quinzena: 'a cada 15 dias', mes: 'todo mês', ano: 'todo ano' };
   function formLanc(base = {}, modo) {
@@ -1299,7 +1334,7 @@
         const aplicar = base.serie ? (fd.get('aplicar') || 'este') : 'este';
         const afetados = aplicar === 'este' ? [alvo] : d.lancs.filter((x) => x.serie === base.serie && (aplicar === 'todos' || x.data >= base.data));
         const semSufixo = (t) => String(t).replace(/ \(\d+\/\d+\)$/, '');
-        const restamNovo = base.serie && fd.get('restam') ? Math.max(1, Math.min(120, parseInt(fd.get('restam'), 10) || 1)) : 0;
+        const restamOrig = (dlg.querySelector('[name=restam]') || { dataset: {} }).dataset.orig; const restamNovo = base.serie && fd.get('restam') && fd.get('restam') !== restamOrig ? Math.max(1, Math.min(120, parseInt(fd.get('restam'), 10) || 1)) : 0;
         afetados.forEach((x) => { const sufixo = (String(x.desc).match(/ \(\d+\/\d+\)$/) || [''])[0]; const eu = x === alvo; Object.assign(x, { ...reg, valor, desc: semSufixo(reg.desc) + sufixo, data: eu ? reg.data : x.data, pago: eu ? reg.pago : x.pago }); x.divisao = F.dividir(nomes, x.valor, x.divisao); });
         if (restamNovo) ajustarSerie(alvo, restamNovo, semSufixo);
       }
@@ -1307,7 +1342,7 @@
     }, (f) => {
       const lerForm = () => ({ valor: f.valor.value, desc: f.desc ? f.desc.value : '', data: f.data.value, conta: base.conta && base.conta.startsWith('c:') ? base.conta : undefined });
       f.querySelectorAll('[data-aba]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.aba !== tipo) formLanc(lerForm(), b.dataset.aba); }));
-      const nc = $('[data-nova-cat]', f); if (nc) nc.addEventListener('click', () => formCategoria(tipo, (nome) => formLanc({ ...lerForm(), categoria: nome }, modo)));
+      const nc = $('[data-nova-cat]', f); if (nc) nc.addEventListener('click', () => { const antes = [...f.elements].filter((e) => e.name && e.type !== 'file').map((e) => [e.name, e.value, e.type, e.checked]); formCategoria(tipo, (nome) => { formLanc(base, modo); repor(antes, nome); }); });
       if (!novo) montarAnexos(f, base.id);
       if (f.restam) {
         const res = () => { const n = Math.max(1, Math.min(120, parseInt(f.restam.value, 10) || 1)); const fr = base.freq || 'mes'; const fim = dataSerie(f.data.value || base.data, fr, n - 1); $('#serie-res', f).innerHTML = `Faltam <b>${n}</b> ${n === 1 ? 'vez' : 'vezes'}, contando esta. A última será em <b>${esc(MES_ANO(fim))}</b> (${new Date(fim + 'T12:00:00').toLocaleDateString('pt-BR')}).`; };
@@ -1936,7 +1971,7 @@
 
   /* PDF da fatura: lê o texto no próprio aparelho (pdf.js, carregado só quando preciso). Nada do arquivo sai do navegador. */
   async function carregarPdfJs() {
-    if (!window.pdfjsLib) { window.pdfjsLib = await import('./vendor/pdfjs/pdf.min.js?v=99'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js?v=99'; }
+    if (!window.pdfjsLib) { window.pdfjsLib = await import('./vendor/pdfjs/pdf.min.js?v=100'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js?v=100'; }
     return window.pdfjsLib;
   }
   async function lerPDF(bytes) {
@@ -2177,11 +2212,16 @@
       'novo-boleto': () => formLanc({ boleto: true, pago: false, tipo: 'despesa' }, 'despesa'),
       'novo-no-cartao': () => formLanc({ conta: 'c:' + id }, 'cartao'),
       editar: () => formLanc(d.lancs.find((l) => l.id === id)),
+      'sel-abrir': () => { V.sel = new Set(); render(); },
+      'sel-sair': () => { V.sel = null; render(); },
+      'sel-todos': () => { const bs = [...document.querySelectorAll('[data-acao=marcar]')]; const on = bs.some((b) => b.getAttribute('aria-pressed') !== 'true'); bs.forEach((b) => marcar(b, on)); },
+      marcar: () => marcar(t, !V.sel.has(id)),
+      'sel-cat': () => formCategoriaMassa(),
       'menu-lanc': () => menuLanc(d.lancs.find((l) => l.id === id)),
       alternar: () => { const l = d.lancs.find((x) => x.id === id); l.pago = !l.pago; salvar(); render(); aviso(l.pago ? 'Marcado como pago/recebido.' : 'Voltou para pendente.'); },
       'novo-cartao': () => formCartao(),
       'editar-cartao': () => formCartao(d.cartoes.find((c) => c.id === id)),
-      'sel-cartao': () => { V.cartao = id; V.fmes = null; render(); },
+      'sel-cartao': () => { V.cartao = id; V.fmes = null; V.sel = null; render(); },
       'nova-conta': () => formConta(),
       'editar-conta': () => formConta(d.contas.find((c) => c.id === id)),
       'editar-conta-1': () => formConta(d.contas[0]),

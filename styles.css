@@ -1030,3 +1030,12 @@ label.rap { display: flex; flex-direction: column; }
 .item .txt .item-data { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .selo.parc { background: #EDE5FF; color: #5B21B6; }
 .esqueci-bt { margin-top: 10px; }
+
+/* selecionar vários lançamentos */
+.sel-abrir { display: flex; justify-content: flex-end; margin: 4px 0; }
+.barra-sel { position: sticky; top: 8px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; margin: 8px 0; background: var(--sup); color: inherit; border-radius: 14px; box-shadow: 0 4px 18px rgba(0,0,0,.14); }
+.barra-sel b { margin-right: auto; }
+button.item.marcar { width: 100%; text-align: left; }
+.marcar .caixa { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid #9AA0AD; border-radius: 7px; color: transparent; }
+.marcar[aria-pressed="true"] .caixa { background: #2D4BFF; border-color: #2D4BFF; color: #fff; }
+@media (max-width: 520px) { button.item.marcar .ic { display: none; } }
