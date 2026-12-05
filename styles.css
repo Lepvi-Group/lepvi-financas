@@ -1117,3 +1117,6 @@ html[data-esquema="escuro"]:not([data-contraste="alto"]) .selo.auto { background
 .serie-lin.acabou, .serie-lin.acabada { opacity: .75; }
 .acabadas { margin: 14px 0; } .acabadas summary { font-weight: 600; min-height: 44px; display: flex; align-items: center; cursor: pointer; }
 @media (max-width: 520px) { .serie-lin { flex-wrap: wrap; } .serie-bt { flex-direction: row; width: 100%; justify-content: flex-end; } }
+/* v129: Recorrentes — datas em negrito ficam na mesma linha do texto */
+.linha .l-t .serie-fim b, .linha .l-t .serie-tipo b { display: inline; font-weight: 700; font-size: inherit; }
+.serie-topo b { display: block; }

@@ -802,7 +802,7 @@
 
   function listaLancs() {
     const d = D();
-    const dv = (x) => F.dataVista(x, d.cartoes); let l = d.lancs.filter((x) => F.mesDe(dv(x)) === V.mes && !F.doExtrato(x) && !F.ehCartao(x)); /* compra no cartão não aparece solta: entra na fatura (uma linha só) */
+    const dv = (x) => F.dataVista(x, d.cartoes); let l = d.lancs.filter((x) => F.mesDe(dv(x)) === V.mes && !F.doExtrato(x) && !F.ehCartao(x) && !(x.ignorar && x.categoria === 'Cartão')); /* o registro "Fatura X 12/2026" criado ao pagar a fatura duplicava a linha da própria fatura */ /* compra no cartão não aparece solta: entra na fatura (uma linha só) */
     if (V.filtro !== 'todos') l = l.filter((x) => x.tipo === V.filtro);
     const sem = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const q = V.q.trim().toLowerCase();
@@ -832,7 +832,7 @@
     const faixa = (cls, ic, tit, sub, arr, extra = [], soma = 0) => `<div class="faixa ${cls}"><span class="faixa-ic" aria-hidden="true">${ic}</span><div><h2>${tit}</h2><small>${arr.length + extra.length} ${arr.length + extra.length === 1 ? 'lançamento' : 'lançamentos'}${sub}</small></div><b class="num">${m(total(arr, soma))}</b></div>`;
     const blocosFat = blocoFat(fats, itemPagar);
     const pendHtml = blocoDiasArr(pend, true).concat(blocosFat).sort((x, y) => x[0].localeCompare(y[0])).map((e) => e[1]).join('');
-    return `<section class="bloco-pend">${faixa('pend', '⏳', 'Falta pagar ou receber', ' · o que vence primeiro vem primeiro', pend, fats, fats.reduce((s, i) => s + i.valor, 0))}${pendHtml}</section>${feitos.length || fatsPagas.length ? `<section class="bloco-feito">${faixa('feito', '✅', 'Já pagos e recebidos', '', feitos, fatsPagas, fatsPagas.reduce((x, i) => x + i.valor, 0))}${feitosHtml()}</section>` : ''}`;
+    return `<section class="bloco-pend">${faixa('pend', '⏳', (pend.some((x) => x.tipo === 'receita') ? 'Falta pagar ou receber' : 'Falta pagar'), ' · o que vence primeiro vem primeiro', pend, fats, fats.reduce((s, i) => s + i.valor, 0))}${pendHtml}</section>${feitos.length || fatsPagas.length ? `<section class="bloco-feito">${faixa('feito', '✅', (feitos.some((x) => x.tipo === 'receita') ? 'Já pagos e recebidos' : 'Já paguei'), '', feitos, fatsPagas, fatsPagas.reduce((x, i) => x + i.valor, 0))}${feitosHtml()}</section>` : ''}`;
   }
   function listaSeries() {
     const d = D(); const hoje = F.hojeISO(); const mapa = {};
@@ -870,7 +870,6 @@
     }
     const chip = (v, t) => `<button type="button" data-acao="filtro" data-v="${v}" aria-pressed="${V.filtro === v}">${t}</button>`;
     return `<div class="tit"><h1>Lançamentos</h1></div>${abas}${seletorMes()}
-      <button class="link" type="button" data-acao="ver-extrato" data-id="todos">Ver o extrato do banco (movimentações) ›</button>
       <input class="busca" id="busca" type="search" placeholder="Buscar por descrição, categoria ou conta" value="${esc(V.q)}" aria-label="Buscar lançamentos">
       <div class="chips">${chip('todos', 'Todos')}${chip('receita', 'Receitas')}${chip('despesa', 'Despesas')}${D().lancs.some((l) => l.tipo === 'transf') ? chip('transf', 'Transferências') : ''}</div>
       ${barraSel()}
@@ -1260,7 +1259,7 @@
     dlg.setAttribute('aria-labelledby', 'dlg-t');
     dlg.innerHTML = `<form id="f"><div class="sheet-h"><h2 id="dlg-t">${esc(titulo)}</h2><button class="icbtn" type="button" data-fechar aria-label="Fechar">✕</button></div>${html}</form>`;
     const f = $('#f', dlg);
-    if (ok) f.addEventListener('submit', (ev) => { ev.preventDefault(); if (ok(new FormData(f)) !== false) dlg.close(); });
+    if (ok) f.addEventListener('submit', (ev) => { ev.preventDefault(); try { if (ok(new FormData(f)) !== false) dlg.close(); } catch (e) { aviso('Não deu para salvar: ' + (e && e.message ? e.message : 'erro')); } });
     dlg.querySelectorAll('[data-fechar]').forEach((b) => b.addEventListener('click', () => dlg.close()));
     if (extra) extra(f);
     if (!dlg.open) dlg.showModal();
@@ -2253,11 +2252,25 @@
   }
 
   /* ---------- ações ---------- */
+  /* Adiantar: ao pagar uma parcela de dívida parcelada (empréstimo, boleto parcelado) que ainda tem outras pela frente, oferece quitar tudo de uma vez. */
+  function baixarComQuitacao(l, depois) {
+    const d = D(); const restam = l && l.serie && l.tipo === 'despesa' && l.modoSerie === 'parcelado' && !F.ehCartao(l) ? d.lancs.filter((x) => x.serie === l.serie && !x.pago && x.id !== l.id && x.data >= l.data) : [];
+    if (!restam.length) { l.pago = true; depois(false); return; }
+    const todas = [l].concat(restam); const tot = F.arred(todas.reduce((t, x) => t + x.valor, 0)); const nome = String(l.desc).replace(/ \(\d+\/\d+\)$/, '');
+    abrir('Pagar parcela ou quitar tudo?', `<p class="rep-resumo"><b>${esc(nome)}</b> ainda tem <b>${restam.length}</b> ${restam.length === 1 ? 'parcela' : 'parcelas'} depois desta.</p>
+      <div class="acoes-col"><button class="btn" type="button" data-q="uma">Pagar só esta parcela · ${m(l.valor)}</button><button class="btn sec" type="button" data-q="tudo">Quitar tudo agora · ${todas.length} parcelas, ${m(tot)}</button></div>
+      <small class="mut">Quitar marca todas as parcelas como pagas e a dívida deixa de aparecer nas próximas contas. Se o banco deu desconto por adiantar, ajuste o valor depois em Editar.</small>`, null, (f) => {
+      f.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => {
+        if (b.dataset.q === 'tudo') { todas.forEach((x) => { x.pago = true; x.nota = ((x.nota || '') + ' · Quitado antecipadamente em ' + DATA_CURTA(F.hojeISO())).replace(/^ · /, ''); }); } else l.pago = true;
+        dlg.close(); depois(b.dataset.q === 'tudo' ? todas.length : 0);
+      }));
+    });
+  }
   function pagarItem(tipo, id) {
     const d = D();
     if (tipo === 'fatura') { formPagarFatura(id); return; }
-    const l = d.lancs.find((x) => x.id === id); if (l) l.pago = true;
-    salvar(); render(); aviso('Marcado como pago.');
+    const l = d.lancs.find((x) => x.id === id); if (!l) return;
+    baixarComQuitacao(l, (n) => { salvar(); render(); aviso(n ? `Dívida quitada: ${n} parcelas pagas.` : 'Marcado como pago.'); });
   }
   function exportar() {
     const d = D(); const linhas = ['data;descricao;categoria;conta;tipo;valor;pago'];
@@ -2360,7 +2373,11 @@
         const ids = new Set(escolhidos.map((l) => l.id)); soltarAnexos(escolhidos); d.lancs = d.lancs.filter((l) => !ids.has(l.id)); V.sel = null; salvar(); render(); aviso(`${escolhidos.length} lançamentos excluídos.`);
       },
       'menu-lanc': () => menuLanc(d.lancs.find((l) => l.id === id)),
-      alternar: () => { const l = d.lancs.find((x) => x.id === id); l.pago = !l.pago; salvar(); render(); aviso(l.pago ? 'Marcado como pago/recebido.' : 'Voltou para pendente.'); },
+      alternar: () => {
+        const l = d.lancs.find((x) => x.id === id);
+        if (l.pago) { l.pago = false; salvar(); render(); aviso('Voltou para pendente.'); return; }
+        baixarComQuitacao(l, (n) => { salvar(); render(); aviso(n ? `Dívida quitada: ${n} parcelas pagas.` : 'Marcado como pago/recebido.'); });
+      },
       'novo-cartao': () => formCartao(),
       'editar-cartao': () => formCartao(d.cartoes.find((c) => c.id === id)),
       'sel-cartao': () => { V.cartao = id; V.sel = null; render(); },
