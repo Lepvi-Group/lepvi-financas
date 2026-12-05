@@ -830,7 +830,7 @@
       <div id="lista-lancs">${listaLancs()}</div>`;
   }
 
-  const enviarFatura = () => `<section class="card envio-pdf"><span class="envio-ic" aria-hidden="true">📄</span><div class="envio-txt"><h2 class="secao">Enviar a fatura em PDF</h2><p class="mut">A plataforma soma as compras e lança as parcelas que faltam. Você revisa antes.</p></div><label class="btn">Escolher PDF<input id="arq" type="file" accept=".pdf,.ofx,.csv" hidden></label></section>`;
+  const enviarFatura = () => `<section class="card envio-pdf"><span class="envio-ic" aria-hidden="true">📄</span><div class="envio-txt"><h2 class="secao">Enviar a fatura</h2><p class="mut">Pode ser PDF, print ou foto da fatura, OFX ou CSV. A plataforma reconhece sozinha, soma as compras e lança as parcelas que faltam. Você revisa antes.</p></div><label class="btn">Escolher arquivo<input id="arq" type="file" accept=".pdf,.ofx,.qfx,.csv,.txt,image/*" hidden></label></section>`;
   function telaCartoes() {
     const d = D();
     if (!d.cartoes.length) return `<div class="tit"><h1>Cartões</h1></div>${enviarFatura()}<div class="card vazio"><span class="emoji">💳</span><p>Cadastre todos os seus cartões e veja a fatura, o limite e o vencimento de cada um em um só lugar.</p><button class="btn" type="button" data-acao="novo-cartao">Cadastrar cartão</button></div>`;
@@ -1015,7 +1015,7 @@
     <section><div class="card linhas">${linha({ icone: `<span class="mini-av">${avatarHtml('peq')}</span>`, titulo: esc(u.nome), desc: 'Meu perfil, foto e dados da conta', attrs: 'data-acao="perfil"' })}</div></section>
     <section><div class="sec-h"><h2 class="grupo">Bancos e carteiras</h2><button class="link" type="button" data-acao="nova-conta">+ Adicionar</button></div><div class="card linhas">${d.contas.map((c) => linha({ icone: seloBanco(c.nome, c.cor), cor: c.cor, titulo: esc(c.nome), desc: c.fora ? 'Fora do saldo geral' : 'Soma no saldo geral', fim: `<span class="num">${m(F.saldoConta(d.lancs, c))}</span>`, attrs: `data-acao="editar-conta" data-id="${c.id}"` })).join('')}</div></section>
     ${grupo('Extrato do banco',
-      linha({ tag: 'label', icone: LI.subir, titulo: 'Importar extrato ou fatura', desc: 'Arquivo OFX ou CSV do seu banco (Nubank, Itaú, Inter…)', dentro: '<input id="arq" type="file" accept=".ofx,.csv,.txt,.pdf" hidden>' })
+      linha({ tag: 'label', icone: LI.subir, titulo: 'Importar extrato ou fatura', desc: 'PDF, print ou foto da fatura, OFX ou CSV (Nubank, Itaú, Inter…)', dentro: '<input id="arq" type="file" accept=".ofx,.qfx,.csv,.txt,.pdf,image/*" hidden>' })
       + linha({ icone: LI.texto, titulo: 'Como baixar o extrato do meu banco', desc: 'Passo a passo do Nubank, Itaú, Inter e outros', attrs: 'data-acao="como-exportar"' }))}
     ${grupo('Compras automáticas',
       linha({ icone: LI.bell, titulo: 'Para revisar', desc: (V.rev && V.rev.length) ? `${V.rev.length} aviso(s) do banco esperando você` : 'Avisos do banco que viram lançamento', attrs: 'data-acao="revisar"' })
@@ -1998,16 +1998,45 @@
       ['Caixa', 'No internet banking: Extrato → escolha o mês → Salvar em OFX.'],
       ['Santander, C6 e outros', 'Procure Extrato → Exportar, Baixar ou Salvar e escolha OFX (às vezes aparece como "Money") ou CSV/Excel.'],
     ];
-    abrir('Importar extrato ou fatura (PDF, OFX, CSV)', `<p class="rep-resumo"><b>Grátis em todos os grandes bancos.</b> Baixe o extrato da conta ou a fatura do cartão em <b>PDF</b>, <b>OFX</b> ou <b>CSV</b> e envie aqui. No PDF da fatura a plataforma soma as compras e já lança as parcelas que faltam. Você revisa antes, a plataforma sugere a categoria e <b>não repete</b> o que já entrou, mesmo importando o mesmo mês de novo.</p>
+    abrir('Importar extrato ou fatura', `<p class="rep-resumo"><b>Grátis em todos os grandes bancos.</b> Baixe o extrato da conta ou a fatura do cartão em <b>PDF</b>, <b>OFX</b> ou <b>CSV</b> e envie aqui. No PDF da fatura a plataforma soma as compras e já lança as parcelas que faltam. Você revisa antes, a plataforma sugere a categoria e <b>não repete</b> o que já entrou, mesmo importando o mesmo mês de novo.</p>
       ${bancos.map(([b, p]) => `<details class="mais-campos"><summary>${esc(b)}</summary><div class="mais-corpo"><p>${esc(p)}</p></div></details>`).join('')}
       <p class="mut">Dica: importe uma vez por semana ou por mês. O app nunca pede a senha do seu banco.</p>
-      <div class="botoes rodape-form"><button class="btn sec" type="button" data-fechar>Fechar</button><label class="btn">Escolher arquivo<input id="arq" type="file" accept=".ofx,.csv,.txt" hidden></label></div>`);
+      <div class="botoes rodape-form"><button class="btn sec" type="button" data-fechar>Fechar</button><label class="btn">Escolher arquivo<input id="arq" type="file" accept=".ofx,.qfx,.csv,.txt,.pdf,image/*" hidden></label></div>`);
   }
 
   /* PDF da fatura: lê o texto no próprio aparelho (pdf.js, carregado só quando preciso). Nada do arquivo sai do navegador. */
   async function carregarPdfJs() {
     if (!window.pdfjsLib) { window.pdfjsLib = await import('./vendor/pdfjs/pdf.min.js?v=109'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js?v=109'; }
     return window.pdfjsLib;
+  }
+  /* Print ou foto da fatura: o texto é lido no próprio aparelho (OCR, nada sai do app). Baixa os arquivos de leitura só na primeira vez. */
+  let ocrTrab = null;
+  async function carregarOcr() {
+    if (!window.Tesseract) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'vendor/ocr/tesseract.min.js?v=111'; sc.onload = ok; sc.onerror = () => no(new Error('ocr')); document.head.appendChild(sc); });
+    if (!ocrTrab) ocrTrab = await window.Tesseract.createWorker('por', 1, { workerPath: 'vendor/ocr/worker.min.js', corePath: 'vendor/ocr/tesseract-core-lstm.wasm.js', langPath: 'vendor/ocr', workerBlobURL: false, gzip: true });
+    return ocrTrab;
+  }
+  async function lerImagem(bytes) {
+    const img = await createImageBitmap(new Blob([bytes])); const esc2 = Math.min(2.5, Math.max(1, 1800 / img.width));
+    const cv = document.createElement('canvas'); cv.width = Math.round(img.width * esc2); cv.height = Math.round(img.height * esc2);
+    const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(img, 0, 0, cv.width, cv.height);
+    const px = cx.getImageData(0, 0, cv.width, cv.height); let soma = 0;
+    for (let i = 0; i < px.data.length; i += 4) { const g = px.data[i] * .3 + px.data[i + 1] * .59 + px.data[i + 2] * .11; px.data[i] = px.data[i + 1] = px.data[i + 2] = g; soma += g; }
+    if (soma / (px.data.length / 4) < 120) for (let i = 0; i < px.data.length; i += 4) { px.data[i] = px.data[i + 1] = px.data[i + 2] = 255 - px.data[i]; } /* tela escura (modo noturno do banco): inverte para letra escura em fundo claro */
+    cx.putImageData(px, 0, 0);
+    const t = await carregarOcr(); const r = await t.recognize(cv);
+    return F.lerFaturaPDF(String(r.data.text || '').split('\n'));
+  }
+  /* Qualquer arquivo: reconhece pelo conteúdo (PDF, print/foto, OFX, CSV/texto) e lê do jeito certo. */
+  async function lerQualquer(arq, bytes) {
+    const tipo = F.tipoDoArquivo(bytes, arq.name);
+    if (tipo === 'copia') { aviso('Esse arquivo é uma cópia de segurança. Para voltar os dados, use "Restaurar uma cópia" em Mais opções.'); return null; }
+    if (tipo === 'pdf') { aviso('Lendo o PDF…'); return lerPDF(bytes); }
+    if (tipo === 'imagem') { aviso('Lendo a imagem… na primeira vez demora um pouco mais.', 'ok'); return lerImagem(bytes); }
+    const texto = F.textoArquivo(bytes);
+    if (tipo === 'ofx') return F.lerOFX(texto);
+    const csv = F.lerCSV(texto); if (csv.length) return csv;
+    const fat = F.lerFaturaPDF(texto.split('\n')); return fat.length ? fat : csv; /* texto copiado de uma fatura */
   }
   async function lerPDF(bytes) {
     const lib = await carregarPdfJs(); const pdf = await lib.getDocument({ data: new Uint8Array(bytes), isEvalSupported: false }).promise; const linhas = [];
@@ -2029,7 +2058,7 @@
     if (leitura()) { formAssinar(); return; }
     const lido = pronto || (/\.csv$|\.txt$/i.test(nome) || !/<STMTTRN>/i.test(texto) ? F.lerCSV(texto) : F.lerOFX(texto));
     const lista = lido.slice(0, 400);
-    if (!lista.length) { aviso('Não encontrei lançamentos nesse arquivo. Confira se é o extrato ou a fatura em OFX, CSV ou PDF.'); return; }
+    if (!lista.length) { aviso('Não encontrei lançamentos nesse arquivo. Confira se é o extrato ou a fatura (PDF, print, OFX ou CSV).'); return; }
     const d = D(); const contas = d.contas.map((c) => [c.id, c.nome]).concat(d.cartoes.map((c) => ['c:' + c.id, '💳 ' + c.nome]));
     const bancoLido = lido.banco ? F.BANCOS.find((b) => b[0] === lido.banco) : null;
     const doBanco = bancoLido && d.cartoes.find((c) => { const v = F.bancoVisual(c.nome); return v && v.id === bancoLido[0]; });
@@ -2303,8 +2332,7 @@
     const arq = el.files[0]; const r = new FileReader();
     r.onload = () => {
       if (el.id === 'arq') {
-        if (/\.pdf$/i.test(arq.name)) { aviso('Lendo o PDF…'); lerPDF(r.result).then((lido) => importar(null, arq.name, lido)).catch(() => aviso('Não consegui ler esse PDF. Se for protegido por senha, baixe o OFX ou CSV no app do banco.')); }
-        else importar(F.textoArquivo(r.result), arq.name);
+        lerQualquer(arq, r.result).then((lido) => { if (lido) importar(null, arq.name, lido); }).catch(() => aviso('Não consegui ler esse arquivo. Tente outro formato (PDF, OFX, CSV) ou um print mais nítido da fatura.'));
       }
       if (el.id === 'rest') { try { const n = String(arq.name).toLowerCase().endsWith('.pdf') ? LFPdf.lerDados(r.result) : JSON.parse(new TextDecoder().decode(r.result)); if (!n || typeof n !== 'object' || !n.dados || typeof n.dados !== 'object') throw 0; const ok = norm({ dados: n.dados, perfil: n.perfil }); S.dados = ok.dados; if (ok.perfil) S.perfil = ok.perfil; salvar(); render(); aviso('Cópia restaurada.'); } catch (e) { aviso('Arquivo de cópia inválido. Use o PDF (ou o arquivo antigo) da cópia de segurança.'); } }
     };

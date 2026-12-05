@@ -178,6 +178,21 @@
   }
 
   /* Arquivo do banco em bytes → texto. Itaú, BB e outros mandam OFX/CSV em Windows-1252 (acentos quebrariam em UTF-8). */
+  /* Descobre o tipo do arquivo pelo CONTEÚDO (não pelo nome): PDF, imagem (print/foto), OFX, cópia de segurança (JSON) ou texto/CSV. */
+  function tipoDoArquivo(bytes, nome = '') {
+    const u = new Uint8Array(bytes.slice ? bytes.slice(0, 16) : bytes); const ascii = (n) => String.fromCharCode(...u.slice(0, n));
+    if (ascii(5) === '%PDF-') return 'pdf';
+    if (u[0] === 0x89 && ascii(4).slice(1) === 'PNG') return 'imagem';
+    if (u[0] === 0xFF && u[1] === 0xD8) return 'imagem';
+    if (ascii(4) === 'RIFF' && String.fromCharCode(...u.slice(8, 12)) === 'WEBP') return 'imagem';
+    if (ascii(3) === 'GIF' || ascii(2) === 'BM') return 'imagem';
+    if (String.fromCharCode(...u.slice(4, 8)) === 'ftyp') return 'imagem'; /* HEIC/HEIF */
+    if (/\.(png|jpe?g|webp|heic|heif|gif|bmp)$/i.test(nome)) return 'imagem';
+    const t = textoArquivo(bytes).slice(0, 4000);
+    if (/<OFX|OFXHEADER|<STMTTRN>/i.test(t)) return 'ofx';
+    if (/^\s*\{[\s\S]*"dados"/.test(t)) return 'copia';
+    return 'texto';
+  }
   function textoArquivo(bytes) {
     const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
     const w1252 = () => new TextDecoder('windows-1252').decode(b);
@@ -700,10 +715,29 @@
   function iconeDoNome(desc, padrao) { const n = normalizar(desc); const x = ICONES_NOME.find(([re]) => re.test(n)); return x ? x[1] : padrao; }
 
   const MESES_ABREV = { jan: 1, fev: 2, mar: 3, abr: 4, mai: 5, jun: 6, jul: 7, ago: 8, set: 9, out: 10, nov: 11, dez: 12 };
+  const MESES_EXT = { janeiro: 1, fevereiro: 2, marco: 3, abril: 4, maio: 5, junho: 6, julho: 7, agosto: 8, setembro: 9, outubro: 10, novembro: 11, dezembro: 12 };
+  /* Print ou foto da fatura no app do banco: a parcela vem na linha de baixo ("Parcela 6/12") e o valor na de cima. Junta as duas. */
+  function juntarLinhasApp(linhas) {
+    const out = [];
+    for (let i = 0; i < linhas.length; i++) {
+      const l = String(linhas[i]).replace(/\s+/g, ' ').trim(); const prox = String(linhas[i + 1] || '').replace(/\s+/g, ' ').trim();
+      const v = l.match(/^(.*?)\s+([-−]?R\$\s*\d{1,3}(?:\.\d{3})*,\d{2})$/);
+      if (v && /^(parcela|\d{1,2}\/\d{1,2}$)/i.test(prox) && /^\d{1,2}(\s|\/)/.test(l) && !/^\d{1,2}\s+(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\.?\s*$/i.test(prox)) { out.push(`${v[1].replace(/\s*parcela$/i, '')} ${prox.replace(/^(\d+\/\d+)$/, 'Parcela $1')} ${v[2]}`); i++; }
+      else if (/^\d{1,2}\s+(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\.?\s+.*[^\d.,]$/i.test(l) && /^(parcela \d+\/\d+)?\s*[-−]?R\$\s*\d{1,3}(?:\.\d{3})*,\d{2}$/i.test(prox)) { out.push(`${l} ${prox.replace(/^parcela (\d+\/\d+)\s*/i, 'Parcela $1 ')}`); i++; }
+      else out.push(l);
+    }
+    return out;
+  }
   function lerFaturaPDF(linhas, hoje = hojeISO()) {
+    linhas = juntarLinhasApp(linhas);
     const txt = linhas.join('\n');
+    const semAc = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
     const mv = txt.match(/vencimento[^\d\n]{0,30}(\d{2})\/(\d{2})\/(\d{4})/i) || txt.match(/vence[^\d\n]{0,20}(\d{2})\/(\d{2})\/(\d{4})/i);
-    const vencimento = mv ? `${mv[3]}-${mv[2]}-${mv[1]}` : undefined;
+    let vencimento = mv ? `${mv[3]}-${mv[2]}-${mv[1]}` : undefined;
+    if (!vencimento) { /* "Vencimento • 28 de Dezembro" (app do banco): o ano vem de "Dezembro de 2026" ou, sem ele, de hoje */
+      const x = /vencimento\D{0,6}(\d{1,2}) de ([a-zç]+)/.exec(semAc(txt)); const mes = x && MESES_EXT[x[2]];
+      if (mes) { const ya = new RegExp(`${x[2]} de (\\d{4})`).exec(semAc(txt)); let ano = ya ? Number(ya[1]) : Number(hoje.slice(0, 4)); if (!ya && mes < Number(hoje.slice(5, 7)) - 6) ano += 1; vencimento = `${ano}-${String(mes).padStart(2, '0')}-${String(x[1]).padStart(2, '0')}`; }
+    }
     const ref = vencimento || hoje; const refAno = Number(ref.slice(0, 4)); const refMes = Number(ref.slice(5, 7));
     const lista = [];
     linhas.forEach((bruta) => {
@@ -734,7 +768,7 @@
       const data = `${ano}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
       lista.push({ data, desc: desc.slice(0, 80), valor: Math.abs(valor), tipo: credito ? 'receita' : 'despesa', ...(parcela ? { parcela } : {}) });
     });
-    const mt = txt.match(/(?:total a pagar|total da (?:sua )?fatura|total desta fatura|valor da fatura)[^\d\n]{0,30}(?:\n[^\d\n]{0,30})?(\d{1,3}(?:\.\d{3})*,\d{2})/i);
+    const mt = txt.match(/(?:total a pagar|total da (?:sua )?fatura|total desta fatura|valor da fatura|fatura atual)[^\d\n]{0,30}(?:\n[^\d\n]{0,30})?(\d{1,3}(?:\.\d{3})*,\d{2})/i);
     /* identidade de cada linha: duas compras iguais no mesmo dia entram as duas; importar o mesmo PDF de novo não repete */
     const vistos = {};
     lista.forEach((x) => { const k = `pdf|${x.data}|${x.valor}|${x.desc}|${x.parcela ? `${x.parcela.n}/${x.parcela.de}` : ''}`; vistos[k] = (vistos[k] || 0) + 1; x.ref = `${k}|${vistos[k]}`; });
@@ -768,7 +802,7 @@
     return c ? faturaDe(c, l.data).vencimento : l.data;
   }
 
-  const api = { dataVista, disponivel, restaurarParcela, iconeDoNome, parcelaDaDescricao, conciliar, lerFaturaPDF, corSegura, iconeSeguro, responder, bancoVisual, BANCOS, vincularSaldoBanco, ritmoOrcamento, decimoTerceiro, ferias, desempenho, acertarSaldoInicial, saldoAteDia, interpretarTexto, projecaoSaldo, gastosAnormais, reservaEmergencia, simularDividas, aReceber, dreMes, limiteMei, juntarDados, sobraPorDia, assinaturas, jurosCompostos, desafio52, contasDoMes, dividir, saldosDivisao, metaObjetivo, CATEGORIAS, catInfo, fluxoMes, sugerirCategoria, comparativo, maioresGastos, resumoPorTag, evolucao, orcamentoMes, arred, brl, mesDe, somaMes, hojeISO, faturaDe, resumoMes, faturas, aPagar, limiteUsado, saldoConta, lerOFX, lerCSV, textoArquivo, numeroBR, ehCartao, idCartao };
+  const api = { dataVista, disponivel, restaurarParcela, iconeDoNome, parcelaDaDescricao, conciliar, lerFaturaPDF, juntarLinhasApp, tipoDoArquivo, corSegura, iconeSeguro, responder, bancoVisual, BANCOS, vincularSaldoBanco, ritmoOrcamento, decimoTerceiro, ferias, desempenho, acertarSaldoInicial, saldoAteDia, interpretarTexto, projecaoSaldo, gastosAnormais, reservaEmergencia, simularDividas, aReceber, dreMes, limiteMei, juntarDados, sobraPorDia, assinaturas, jurosCompostos, desafio52, contasDoMes, dividir, saldosDivisao, metaObjetivo, CATEGORIAS, catInfo, fluxoMes, sugerirCategoria, comparativo, maioresGastos, resumoPorTag, evolucao, orcamentoMes, arred, brl, mesDe, somaMes, hojeISO, faturaDe, resumoMes, faturas, aPagar, limiteUsado, saldoConta, lerOFX, lerCSV, textoArquivo, numeroBR, ehCartao, idCartao };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Fin = api;
 })(typeof window !== 'undefined' ? window : globalThis);
