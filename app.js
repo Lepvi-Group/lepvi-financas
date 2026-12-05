@@ -1907,9 +1907,9 @@
   }
 
   /* PDF da fatura: lê o texto no próprio aparelho (pdf.js, carregado só quando preciso). Nada do arquivo sai do navegador. */
-  function carregarPdfJs() {
-    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
-    return new Promise((ok, erro) => { const t = document.createElement('script'); t.src = 'vendor/pdfjs/pdf.min.js?v=89'; t.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js?v=89'; ok(window.pdfjsLib); }; t.onerror = erro; document.head.appendChild(t); });
+  async function carregarPdfJs() {
+    if (!window.pdfjsLib) { window.pdfjsLib = await import('./vendor/pdfjs/pdf.min.js?v=90'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js?v=90'; }
+    return window.pdfjsLib;
   }
   async function lerPDF(bytes) {
     const lib = await carregarPdfJs(); const pdf = await lib.getDocument({ data: new Uint8Array(bytes), isEvalSupported: false }).promise; const linhas = [];
