@@ -1137,9 +1137,9 @@
   }
   /* toque numa categoria da Visão do mês: mostra cada gasto dela (os mesmos que somam o valor do mês), com ⋯ para editar ou excluir */
   function formGastosCat(cat) {
-    const d = D(); const itens = d.lancs.filter((l) => l.tipo === 'despesa' && !l.ignorar && l.categoria === cat && F.mesDe(l.data) === V.mes).sort((a, b) => b.data.localeCompare(a.data) || b.valor - a.valor);
+    const d = D(); const itens = d.lancs.filter((l) => l.tipo === 'despesa' && !l.ignorar && l.categoria === cat && F.mesDe(l.data) === V.mes && !(/\bpix\b/i.test(l.desc || '') && /banco conectado/i.test(l.nota || ''))).sort((a, b) => b.data.localeCompare(a.data) || b.valor - a.valor);
     const tot = F.arred(itens.reduce((s, l) => s + l.valor, 0)); const ci = catInfo(cat, 'despesa');
-    abrir(`${ci.icone} ${cat} · ${nomeMes(V.mes)}`, `<p class="mut">${itens.length} ${itens.length === 1 ? 'gasto' : 'gastos'} no mês, somando <b class="num">${m(tot)}</b>. Toque no gasto para editar.</p>
+    abrir(`${ci.icone} ${cat} · ${nomeMes(V.mes)}`, `<p class="mut">${itens.length} ${itens.length === 1 ? 'gasto' : 'gastos'} no mês que você lançou, somando <b class="num">${m(tot)}</b>. Os Pix que saem direto do banco não entram aqui. Toque no gasto para editar.</p>
       ${itens.length ? `<div class="card" style="padding:4px 14px"><ul class="lista">${itens.map(itemLanc).join('')}</ul></div>` : '<p class="mut">Nenhum gasto aqui.</p>'}
       <div class="botoes rodape-form"><button class="btn sec" type="button" data-fechar>Fechar</button></div>`);
   }
