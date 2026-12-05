@@ -383,3 +383,8 @@ test('fatura em PDF: compras iguais no mesmo dia têm identidades diferentes', (
   const r = F.lerFaturaPDF(['05/11 PASTELARIA 19,50', '05/11 PASTELARIA 19,50']);
   assert.equal(r.length, 2); assert.notEqual(r[0].ref, r[1].ref);
 });
+
+test('fatura em PDF: pagamento por boleto da fatura anterior fica de fora; IOF entra', () => {
+  const r = F.lerFaturaPDF(['05/11 PAG BOLETO BANCARIO 2.023,44 -', '27/11 CUSTO TRANS. EXTERIOR-IOF 4,26', '28/11 PAG*JoseDaSilva 30,00']);
+  assert.deepEqual(r.map((x) => [x.valor, x.tipo]), [[4.26, 'despesa'], [30, 'despesa']]);
+});

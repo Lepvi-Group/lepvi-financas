@@ -67,3 +67,4 @@ Bases e repositórios de referência da Larissa: consulte a seção "Repositóri
 - v95: tela Cartões em duas colunas (cartão + envio da fatura à esquerda, fatura do mês à direita); o cartão não usa mais a classe `.linha` (é a linha de ajustes e criava divisórias).
 - v96: cada lançamento mostra a data (na parcela movida de fatura, "compra em dd/mm") e as parceladas ganham etiqueta "Parcela N de T". Hora não existe nos extratos, então não é mostrada.
 - v97: na fatura em PDF cada linha tem `ref` própria (compras iguais não se anulam) e estorno/crédito entra como despesa negativa (abate o total); "Parcelas que ainda vão cair" por compra; botão "Esqueceu a senha?" no login.
+- v98: leitor de fatura ignora o pagamento da fatura anterior ("PAG BOLETO BANCARIO").

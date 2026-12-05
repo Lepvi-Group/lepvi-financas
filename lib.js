@@ -723,6 +723,8 @@
       if (!/[a-zà-ú]{2}/i.test(desc)) return;
       if (/pagamento|pgto|pag\.? fatura|saldo (anterior|restante)|total d[ae]|^total\b|fatura anterior|limite (total|dispon)/i.test(desc)) return;
       const credito = !!(v[1] || v[2] || /^(-|CR)$/i.test(v[4] || '')) || /estorno|cr[eé]dito de|devolu[cç][aã]o/i.test(desc);
+      /* pagamento da fatura anterior ("PAG BOLETO BANCARIO 2.023,44 -") não é compra nem estorno: fica de fora. "PAG*Loja" sem sinal de crédito continua. */
+      if (/\bpag\.? ?(boleto|fatura|debito|d[eé]bito|em conta|pix)\b/i.test(desc) || (credito && /^pag|boleto|d[eé]bito autom|cr[eé]dito em conta/i.test(desc))) return;
       if (!ano) ano = mes > refMes + 1 ? refAno - 1 : refAno;
       const data = `${ano}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
       lista.push({ data, desc: desc.slice(0, 80), valor: Math.abs(valor), tipo: credito ? 'receita' : 'despesa', ...(parcela ? { parcela } : {}) });
