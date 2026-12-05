@@ -942,7 +942,7 @@
       const compras = {}; depois.forEach((f2) => f2.itens.filter((l) => l.modoSerie === 'parcelado' && !l.pago).forEach((l) => { const k = l.serie; (compras[k] = compras[k] || { nome: l.desc.replace(/ \(\d+\/\d+\)$/, ''), de: l.de, itens: [] }).itens.push({ ...l, mes: f2.mes }); }));
       const lista = Object.values(compras); if (!lista.length) return '';
       const total = F.arred(lista.reduce((t, x) => t + x.itens.reduce((u, l) => u + l.valor, 0), 0));
-      return `<section class="card"><h2 class="secao" style="margin-top:0">Parcelas que ainda vão cair</h2><p class="mut">Compras parceladas deste cartão que entram nas próximas faturas. Ao todo, ainda faltam <b class="num">${m(total)}</b>.</p><ul class="lista">${lista.map((x) => { const n = x.itens.length; const fim = x.itens[n - 1].mes; return `<li style="padding:10px 0"><div class="vm-par"><b>${esc(x.nome)}</b><b class="num">${m(x.itens[0].valor)} <small class="mut">por mês</small></b></div><small class="mut">${n === 1 ? `Falta 1 parcela (a ${x.itens[0].n} de ${x.de})` : `Faltam ${n} parcelas (da ${x.itens[0].n} à ${x.itens[n - 1].n}, de ${x.de})`} · última em ${esc(nomeMes(fim))}</small></li>`; }).join('')}</ul></section>`;
+      return `<section class="card"><h2 class="secao" style="margin-top:0">Parcelas que ainda vão cair</h2><p class="mut">Compras parceladas deste cartão que entram nas próximas faturas. Ao todo, ainda faltam <b class="num">${m(total)}</b>.</p><ul class="lista">${lista.map((x) => { const n = x.itens.length; const fim = x.itens[n - 1].mes; return `<li style="padding:10px 0"><div class="vm-par"><b>${esc(x.nome)}</b><b class="num">${m(x.itens[0].valor)} <small class="mut">por mês</small></b></div><small class="mut">${n === 1 ? `Falta 1 parcela (a ${x.itens[0].n} de ${x.de})` : `Faltam ${n} parcelas (da ${x.itens[0].n} à ${x.itens[n - 1].n}, de ${x.de})`} · última em ${esc(nomeMes(fim))}</small>${x.itens[0].n > 1 ? `<button class="link" type="button" data-acao="parcela-anterior" data-id="${esc(x.itens[0].serie)}">Faltou uma? Lançar a parcela ${x.itens[0].n - 1} de ${x.de} (já paga)</button>` : ''}</li>`; }).join('')}</ul></section>`;
     })()}
     ${cats.length ? `<section class="card"><h2 class="secao" style="margin-top:0">Onde esta fatura foi gasta</h2>${cats.map(([nome, v]) => { const i = catInfo(nome, 'despesa'); const pc = total ? Math.round((v / total) * 100) : 0; return `<div style="margin:8px 0"><div class="vm-par"><span>${i.icone} ${esc(nome)}</span><span class="num">${m(v)} · ${pc}%</span></div><div class="barra ok" style="margin-top:4px"><i style="width:${pc}%"></i></div></div>`; }).join('')}</section>` : ''}
     ${itens.length ? `<h2 class="secao">Compras do ${esc(c.nome)} em ${esc(mesTxt)}</h2>${barraSel()}<div class="card" style="padding:4px 14px"><ul class="lista">${itens.map(itemLanc).join('')}</ul></div>` : `<div class="card vazio"><span class="emoji">🧾</span><p>Nenhuma compra nesta fatura. Lance uma compra no cartão ou importe o extrato do banco em Mais opções.</p><button class="btn" type="button" data-acao="novo-no-cartao" data-id="${c.id}">Lançar compra no ${esc(c.nome)}</button></div>`}`;
@@ -2389,6 +2389,12 @@
       sub: () => { V.sub = t.dataset.v; render(); },
       plano: () => { V.plano = t.dataset.v; render(); },
       reltipo: () => { V.reltipo = t.dataset.v; render(); },
+      'parcela-anterior': () => {
+        const todos = d.lancs.filter((l) => l.serie === id).sort((x, y) => (x.n || 0) - (y.n || 0)); const p = todos[0]; if (!p || !(p.n > 1)) return;
+        const n = p.n - 1; const base = String(p.desc).replace(/ \(\d+\/\d+\)$/, '');
+        d.lancs.push({ ...p, id: uid(), n, data: dataSerie(p.data, 'mes', -1), pago: true, desc: `${base} (${n}/${p.de})`, divisao: undefined });
+        salvar(); render(); aviso(`Parcela ${n} de ${p.de} lançada como paga.`);
+      },
       recfiltro: () => { V.recfiltro = t.dataset.v; render(); },
       recordem: () => { V.record = t.dataset.v; render(); },
       'mover-acabar': () => {

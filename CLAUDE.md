@@ -107,3 +107,4 @@ Bases e repositórios de referência da Larissa: consulte a seção "Repositóri
 - v133 (05/12/2026): Recorrentes: botão 'Mover contas para Vão acabar' (marca várias séries como parceladas); definir 'Quantas faltam' numa conta fixa agora a torna parcelada (a renovação automática `renovarFixas` repunha 12 meses nas fixas e zerava o fim definido).
 - v134 (05/12/2026): corrigido o visual da lista 'Quais contas vão acabar?' (caixas de marcar gigantes).
 - v135 (05/12/2026): Recorrentes com busca por nome e ordenação (data, maior valor, A–Z), além do filtro fixas/vão acabar.
+- v136 (05/12/2026): em Cartões, 'Parcelas que ainda vão cair' ganha 'Faltou uma? Lançar a parcela N-1 de X (já paga)' (cria a parcela anterior da série como paga, um mês antes).
