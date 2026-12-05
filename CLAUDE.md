@@ -89,3 +89,4 @@ Bases e repositórios de referência da Larissa: consulte a seção "Repositóri
 - v116 (05/12/2026): lista de gastos de uma categoria (Visão do mês) não mostra Pix que saem direto do banco (nota "Veio do banco conectado"); só o que a pessoa lançou.
 - v117 (05/12/2026): Visão do mês lista TODAS as categorias de gasto (antes cortava em 5).
 - v118 (05/12/2026): busca em Lançamentos ignora acento, exige todas as palavras e mostra contagem/estado vazio com "Limpar a busca"; Visão do mês ganhou "Faturas de cartão" (vencem no mês, toque abre a fatura).
+- v119 (05/12/2026): despesa pode ser "Descontado sozinho" (campo `auto`, para consignado/débito automático): vira paga sozinha no dia (`renovarFixas`), selo "Desconta sozinho"; fatura paga em verde ("✓ Paga") na Visão do mês.

@@ -1099,3 +1099,9 @@ dialog .item .txt strong { white-space: normal; overflow: visible; text-overflow
 .chips button[aria-pressed="true"] { border-color: transparent; }
 .sel-abrir .btn { min-height: 44px; }
 .visto:not(.on) { border-color: #4B4A45; border-width: 3px; box-shadow: inset 0 0 0 3px var(--sup2); }
+
+/* v119: empréstimo descontado sozinho e fatura paga em verde */
+.selo.auto { background: #E0F4F1; color: #0B6B61; }
+.vm-linha.paga { box-shadow: inset 4px 0 0 var(--verde); border-radius: 12px; }
+.vm-linha.paga .vm-ic { background: #D9F2EA !important; }
+html[data-esquema="escuro"]:not([data-contraste="alto"]) .selo.auto { background: rgba(79,209,165,.16); color: #4FD1A5; }
