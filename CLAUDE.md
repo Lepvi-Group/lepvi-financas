@@ -104,3 +104,4 @@ Bases e repositórios de referência da Larissa: consulte a seção "Repositóri
 - v130 (05/12/2026): Relatórios no mesmo critério da Visão do mês (fatura conta uma vez; `resumoLeigo`), textos simples, sem DRE; Recorrentes ganha botão Excluir (apaga a série inteira).
 - v131 (05/12/2026): Recorrentes mostra até quando a conta está lançada (não diz mais 'sem data para acabar'); em Editar dá para trocar 'Conta fixa' ↔ 'Compra parcelada' na série inteira.
 - v132 (05/12/2026): Recorrentes com filtro Todas / Fixas (todo mês) / Vão acabar (parceladas).
+- v133 (05/12/2026): Recorrentes: botão 'Mover contas para Vão acabar' (marca várias séries como parceladas); definir 'Quantas faltam' numa conta fixa agora a torna parcelada (a renovação automática `renovarFixas` repunha 12 meses nas fixas e zerava o fim definido).

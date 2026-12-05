@@ -852,7 +852,7 @@
     const fixas = ativas.filter((x) => x.prox.modoSerie !== 'parcelado'); const parcs = ativas.filter((x) => x.prox.modoSerie === 'parcelado');
     const grupo = (t, ajuda, arr) => (arr.length ? `<h2 class="secao">${t} <small class="mut">· ${arr.length}</small></h2>${ajuda ? `<p class="mut">${ajuda}</p>` : ''}<div class="card linhas">${arr.map(linha).join('')}</div>` : '');
     const chipsRec = `<div class="chips">${[['todas', 'Todas'], ['fixas', 'Fixas (todo mês)'], ['acabam', 'Vão acabar (parceladas)']].map(([v, t]) => `<button type="button" data-acao="recfiltro" data-v="${v}" aria-pressed="${V.recfiltro === v}">${t}</button>`).join('')}</div>`;
-    return `<p class="mut">Contas que se repetem. Para ver o que vence em cada mês, use a aba <b>A pagar</b>. Ao encerrar, só os meses ainda não pagos são removidos.</p>${chipsRec}${V.recfiltro === 'acabam' ? '' : grupo('Contas fixas', 'Todo mês. Em Editar, "Quantas faltam" muda até quando vai. Se for compra parcelada, troque para "Compra parcelada".', fixas)}${V.recfiltro === 'fixas' ? '' : grupo('Compras parceladas', 'Acabam sozinhas na última parcela.', parcs)}${acabadas.length && V.recfiltro !== 'fixas' ? `<details class="acabadas"><summary>Já terminaram (${acabadas.length})</summary><div class="card linhas">${acabadas.map(linha).join('')}</div></details>` : ''}`;
+    return `<p class="mut">Contas que se repetem. Para ver o que vence em cada mês, use a aba <b>A pagar</b>. Ao encerrar, só os meses ainda não pagos são removidos.</p>${fixas.length ? '<p><button class="btn sec mini" type="button" data-acao="mover-acabar">Mover contas para "Vão acabar"</button></p>' : ''}${chipsRec}${V.recfiltro === 'acabam' ? '' : grupo('Contas fixas', 'Todo mês. Em Editar, "Quantas faltam" muda até quando vai. Se for compra parcelada, troque para "Compra parcelada".', fixas)}${V.recfiltro === 'fixas' ? '' : grupo('Compras parceladas', 'Acabam sozinhas na última parcela.', parcs)}${acabadas.length && V.recfiltro !== 'fixas' ? `<details class="acabadas"><summary>Já terminaram (${acabadas.length})</summary><div class="card linhas">${acabadas.map(linha).join('')}</div></details>` : ''}`;
   }
   function telaLancs() {
     const d = D();
@@ -1433,7 +1433,8 @@
         const restamOrig = (dlg.querySelector('[name=restam]') || { dataset: {} }).dataset.orig; const restamNovo = base.serie && fd.get('restam') && fd.get('restam') !== restamOrig ? Math.max(1, Math.min(120, parseInt(fd.get('restam'), 10) || 1)) : 0;
         afetados.forEach((x) => { const sufixo = (String(x.desc).match(/ \(\d+\/\d+\)$/) || [''])[0]; const eu = x === alvo; Object.assign(x, { ...reg, valor, desc: semSufixo(reg.desc) + sufixo, data: eu ? reg.data : x.data, pago: eu ? reg.pago : x.pago }); x.divisao = F.dividir(nomes, x.valor, x.divisao); });
         if (restamNovo) ajustarSerie(alvo, restamNovo, semSufixo);
-        const modoNovo = base.serie ? fd.get('modoSerie') : null;
+        /* definir até quando vai é dizer que a conta acaba: sem isto a renovação automática das fixas voltava para 12 meses */
+        const modoNovo = base.serie ? (restamNovo && fd.get('modoSerie') === (base.modoSerie || 'fixo') ? 'parcelado' : fd.get('modoSerie')) : null;
         if (modoNovo && modoNovo !== (base.modoSerie || 'fixo')) {
           const todos = d.lancs.filter((x) => x.serie === base.serie); todos.forEach((x) => { x.modoSerie = modoNovo; });
           if (modoNovo === 'parcelado') ajustarSerie(alvo, d.lancs.filter((x) => x.serie === base.serie && x.data >= alvo.data).length, semSufixo);
@@ -2377,6 +2378,18 @@
       plano: () => { V.plano = t.dataset.v; render(); },
       reltipo: () => { V.reltipo = t.dataset.v; render(); },
       recfiltro: () => { V.recfiltro = t.dataset.v; render(); },
+      'mover-acabar': () => {
+        const dd = D(); const mapa = {}; dd.lancs.filter((l) => l.serie && l.modoSerie !== 'parcelado').forEach((l) => { (mapa[l.serie] = mapa[l.serie] || []).push(l); });
+        const hoje = F.hojeISO(); const sug = /casa decor|vidrominas|iphone|empr[eé]stimo|renner|claude/i;
+        const series = Object.values(mapa).map((it) => { it.sort((x, y) => x.data.localeCompare(y.data)); const nome = String(it[0].desc).replace(/ \(\d+\/\d+\)$/, ''); return { id: it[0].serie, nome, it, falta: it.filter((x) => x.data >= hoje).length }; }).sort((x, y) => x.nome.localeCompare(y.nome));
+        abrir('Quais contas vão acabar?', `<p class="mut">Marque as contas que têm fim (compras parceladas, empréstimos). Elas saem de "Fixas" e passam a mostrar "parcela 3 de 12". Depois, em Editar, ajuste "Quantas faltam".</p><div class="card linhas">${series.map((x) => `<label class="linha"><input type="checkbox" name="s" value="${esc(x.id)}" ${sug.test(x.nome) ? 'checked' : ''}><span class="l-t"><b>${esc(x.nome)}</b><small>${x.it.length} lançamentos · faltam ${x.falta}</small></span></label>`).join('')}</div><div class="botoes"><button class="btn" type="submit">Mover as marcadas</button></div>`,
+        (fd) => {
+          const ids = fd.getAll('s'); if (!ids.length) { aviso('Marque ao menos uma conta.'); return false; }
+          const sem = (t) => String(t).replace(/ \(\d+\/\d+\)$/, '');
+          ids.forEach((sid) => { const todos = dd.lancs.filter((l) => l.serie === sid); todos.forEach((l) => { l.modoSerie = 'parcelado'; }); const primeiro = todos.slice().sort((x, y) => x.data.localeCompare(y.data))[0]; ajustarSerie(primeiro, todos.length, sem); });
+          salvar(); render(); aviso(`${ids.length} ${ids.length === 1 ? 'conta movida' : 'contas movidas'} para "Vão acabar".`);
+        });
+      },
       'menu-novo': () => menuNovo(),
       novo: () => formLanc({}, 'despesa'),
       'novo-boleto': () => formLanc({ boleto: true, pago: false, tipo: 'despesa' }, 'despesa'),
