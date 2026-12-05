@@ -43,7 +43,7 @@
   const S = norm({ perfil: 'pessoal', dados: {} }); // dados financeiros: só em memória e no servidor (nunca no aparelho)
   const USER = { logado: false, info: null };
   try { const p = JSON.parse(localStorage.getItem(PREFS)); if (p) { S.texto = p.texto; S.escala = p.escala; S.tema = p.tema; S.semMovimento = p.semMovimento; S.destacar = p.destacar; S.contraste = p.contraste; S.oculto = p.oculto; S.ordem = p.ordem; S.saldoDiario = p.saldoDiario; S.sugestoes = p.sugestoes; S.dispensados = Array.isArray(p.dispensados) ? p.dispensados : []; } } catch (e) { /* sem preferências guardadas */ }
-  const V = { sel: null, tela: 'inicio', mes: F.mesDe(F.hojeISO()), filtro: 'todos', sub: 'todos', q: '', plano: 'orc', reltipo: 'despesa', recfiltro: 'todas', cartao: null, fmes: null, auth: 'entrar', token: '', msg: '' };
+  const V = { sel: null, tela: 'inicio', mes: F.mesDe(F.hojeISO()), filtro: 'todos', sub: 'todos', q: '', plano: 'orc', reltipo: 'despesa', recfiltro: 'todas', recq: '', record: 'data', cartao: null, fmes: null, auth: 'entrar', token: '', msg: '' };
   const D = () => S.dados[S.perfil];
 
   /* ---------- servidor: conta, sessão e dados ---------- */
@@ -834,6 +834,8 @@
     const pendHtml = blocoDiasArr(pend, true).concat(blocosFat).sort((x, y) => x[0].localeCompare(y[0])).map((e) => e[1]).join('');
     return `<section class="bloco-pend">${faixa('pend', '⏳', (pend.some((x) => x.tipo === 'receita') ? 'Falta pagar ou receber' : 'Falta pagar'), ' · o que vence primeiro vem primeiro', pend, fats, fats.reduce((s, i) => s + i.valor, 0))}${pendHtml}</section>${feitos.length || fatsPagas.length ? `<section class="bloco-feito">${faixa('feito', '✅', (feitos.some((x) => x.tipo === 'receita') ? 'Já pagos e recebidos' : 'Já paguei'), '', feitos, fatsPagas, fatsPagas.reduce((x, i) => x + i.valor, 0))}${feitosHtml()}</section>` : ''}`;
   }
+  let corpoSeriesAtual = null;
+  const semAc = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   function listaSeries() {
     const d = D(); const hoje = F.hojeISO(); const mapa = {};
     d.lancs.filter((l) => l.serie).forEach((l) => { (mapa[l.serie] = mapa[l.serie] || []).push(l); });
@@ -848,11 +850,21 @@
       const quando = fim ? 'Terminou' : parc ? `Faltam <b>${x.futuros.length}</b> ${x.futuros.length === 1 ? 'parcela' : 'parcelas'} · próxima em <b>${DATA_CURTA(x.prox.data)}</b> · termina em ${esc(MES_ANO(x.itens[x.itens.length - 1].data))}` : `Próxima em <b>${DATA_CURTA(x.prox.data)}</b> · lançada até <b>${esc(MES_ANO(x.itens[x.itens.length - 1].data))}</b> (${x.futuros.length} ${x.futuros.length === 1 ? 'mês' : 'meses'})`;
       return `<div class="linha serie-lin${fim ? ' acabou' : ''}"><span class="l-ic" style="background:${info.cor}22">${F.iconeDoNome(x.base, info.icone)}</span><span class="l-t"><span class="serie-topo"><b>${esc(x.base)}</b><span class="num serie-val">${m(x.prox.valor)}</span></span><small class="serie-tipo">${parc ? 'Compra parcelada' : 'Conta fixa · ' + ROT_FREQ[x.prox.freq || 'mes']}${x.prox.auto ? ' · <span class="selo auto">Desconta sozinho</span>' : ''}</small><small class="serie-fim">${quando}</small>${parc ? progressoSerie(x.itens, hoje) : ''}</span><span class="serie-bt"><button class="btn mini sec" type="button" data-acao="editar" data-id="${x.prox.id}">Editar</button>${fim ? '' : `<button class="link" type="button" data-acao="encerrar-serie" data-id="${x.prox.serie}">Encerrar</button>`}<button class="link perigo" type="button" data-acao="excluir-serie" data-id="${x.prox.serie}">Excluir</button></span></div>`;
     };
-    const ativas = series.filter((x) => x.futuros.length); const acabadas = series.filter((x) => !x.futuros.length);
-    const fixas = ativas.filter((x) => x.prox.modoSerie !== 'parcelado'); const parcs = ativas.filter((x) => x.prox.modoSerie === 'parcelado');
     const grupo = (t, ajuda, arr) => (arr.length ? `<h2 class="secao">${t} <small class="mut">· ${arr.length}</small></h2>${ajuda ? `<p class="mut">${ajuda}</p>` : ''}<div class="card linhas">${arr.map(linha).join('')}</div>` : '');
-    const chipsRec = `<div class="chips">${[['todas', 'Todas'], ['fixas', 'Fixas (todo mês)'], ['acabam', 'Vão acabar (parceladas)']].map(([v, t]) => `<button type="button" data-acao="recfiltro" data-v="${v}" aria-pressed="${V.recfiltro === v}">${t}</button>`).join('')}</div>`;
-    return `<p class="mut">Contas que se repetem. Para ver o que vence em cada mês, use a aba <b>A pagar</b>. Ao encerrar, só os meses ainda não pagos são removidos.</p>${fixas.length ? '<p><button class="btn sec mini" type="button" data-acao="mover-acabar">Mover contas para "Vão acabar"</button></p>' : ''}${chipsRec}${V.recfiltro === 'acabam' ? '' : grupo('Contas fixas', 'Todo mês. Em Editar, "Quantas faltam" muda até quando vai. Se for compra parcelada, troque para "Compra parcelada".', fixas)}${V.recfiltro === 'fixas' ? '' : grupo('Compras parceladas', 'Acabam sozinhas na última parcela.', parcs)}${acabadas.length && V.recfiltro !== 'fixas' ? `<details class="acabadas"><summary>Já terminaram (${acabadas.length})</summary><div class="card linhas">${acabadas.map(linha).join('')}</div></details>` : ''}`;
+    const corpoSeries = () => {
+      const q = semAc(V.recq || '');
+      const ord = { data: (a, b) => a.prox.data.localeCompare(b.prox.data), valor: (a, b) => b.prox.valor - a.prox.valor, nome: (a, b) => a.base.localeCompare(b.base, 'pt-BR') }[V.record || 'data'];
+      const lista = series.filter((x) => !q || semAc(x.base).includes(q)).sort(ord);
+      const ativas = lista.filter((x) => x.futuros.length); const acabadas = lista.filter((x) => !x.futuros.length);
+      const fixas = ativas.filter((x) => x.prox.modoSerie !== 'parcelado'); const parcs = ativas.filter((x) => x.prox.modoSerie === 'parcelado');
+      const nada = !fixas.length && !parcs.length && !acabadas.length ? '<div class="card vazio"><p>Nenhuma conta encontrada.</p></div>' : '';
+      return `${V.recfiltro === 'acabam' ? '' : grupo('Contas fixas', 'Todo mês. Em Editar, "Quantas faltam" muda até quando vai. Se for compra parcelada, troque para "Compra parcelada".', fixas)}${V.recfiltro === 'fixas' ? '' : grupo('Compras parceladas', 'Acabam sozinhas na última parcela.', parcs)}${acabadas.length && V.recfiltro !== 'fixas' ? `<details class="acabadas"><summary>Já terminaram (${acabadas.length})</summary><div class="card linhas">${acabadas.map(linha).join('')}</div></details>` : ''}${nada}`;
+    };
+    corpoSeriesAtual = corpoSeries;
+    const chipsRec = `<div class="chips" role="group" aria-label="Filtrar">${[['todas', 'Todas'], ['fixas', 'Fixas (todo mês)'], ['acabam', 'Vão acabar (parceladas)']].map(([v, t]) => `<button type="button" data-acao="recfiltro" data-v="${v}" aria-pressed="${V.recfiltro === v}">${t}</button>`).join('')}</div>`;
+    const temFixas = series.some((x) => x.futuros.length && x.prox.modoSerie !== 'parcelado');
+    const chipsOrd = `<div class="chips" role="group" aria-label="Ordenar">${[['data', 'Por data'], ['valor', 'Maior valor'], ['nome', 'A–Z']].map(([v, t]) => `<button type="button" data-acao="recordem" data-v="${v}" aria-pressed="${(V.record || 'data') === v}">${t}</button>`).join('')}</div>`;
+    return `<p class="mut">Contas que se repetem. Para ver o que vence em cada mês, use a aba <b>A pagar</b>. Ao encerrar, só os meses ainda não pagos são removidos.</p>${temFixas ? '<p><button class="btn sec mini" type="button" data-acao="mover-acabar">Mover contas para "Vão acabar"</button></p>' : ''}<input class="busca" id="busca-rec" type="search" placeholder="Buscar conta" value="${esc(V.recq || '')}" aria-label="Buscar conta que se repete">${chipsRec}${chipsOrd}<div id="lista-series">${corpoSeries()}</div>`;
   }
   function telaLancs() {
     const d = D();
@@ -2378,6 +2390,7 @@
       plano: () => { V.plano = t.dataset.v; render(); },
       reltipo: () => { V.reltipo = t.dataset.v; render(); },
       recfiltro: () => { V.recfiltro = t.dataset.v; render(); },
+      recordem: () => { V.record = t.dataset.v; render(); },
       'mover-acabar': () => {
         const dd = D(); const mapa = {}; dd.lancs.filter((l) => l.serie && l.modoSerie !== 'parcelado').forEach((l) => { (mapa[l.serie] = mapa[l.serie] || []).push(l); });
         const hoje = F.hojeISO(); const sug = /casa decor|vidrominas|iphone|empr[eé]stimo|renner|claude/i;
@@ -2443,7 +2456,7 @@
     };
     if (acoes[a]) acoes[a]();
   });
-  document.addEventListener('input', (ev) => { if (ev.target.id === 'busca') { V.q = ev.target.value; $('#lista-lancs').innerHTML = listaLancs(); } });
+  document.addEventListener('input', (ev) => { if (ev.target.id === 'busca-rec') { V.recq = ev.target.value; if (corpoSeriesAtual) $('#lista-series').innerHTML = corpoSeriesAtual(); } if (ev.target.id === 'busca') { V.q = ev.target.value; $('#lista-lancs').innerHTML = listaLancs(); } });
   document.addEventListener('change', (ev) => {
     const alvo = ev.target;
     if (alvo.id === 'foto-arq') { processarFoto(alvo.files && alvo.files[0]); alvo.value = ''; return; }

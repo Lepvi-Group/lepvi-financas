@@ -106,3 +106,4 @@ Bases e repositórios de referência da Larissa: consulte a seção "Repositóri
 - v132 (05/12/2026): Recorrentes com filtro Todas / Fixas (todo mês) / Vão acabar (parceladas).
 - v133 (05/12/2026): Recorrentes: botão 'Mover contas para Vão acabar' (marca várias séries como parceladas); definir 'Quantas faltam' numa conta fixa agora a torna parcelada (a renovação automática `renovarFixas` repunha 12 meses nas fixas e zerava o fim definido).
 - v134 (05/12/2026): corrigido o visual da lista 'Quais contas vão acabar?' (caixas de marcar gigantes).
+- v135 (05/12/2026): Recorrentes com busca por nome e ordenação (data, maior valor, A–Z), além do filtro fixas/vão acabar.
