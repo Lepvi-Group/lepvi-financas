@@ -65,3 +65,4 @@ Bases e repositórios de referência da Larissa: consulte a seção "Repositóri
 - v93: leitor de PDF ignora coluna ao lado e lê parcela colada (Mercado Pago), compara a soma com o total do PDF; tela "Conferir a fatura" só com cartões; botão "Apagar as compras desta fatura"; Lançamentos com blocos coloridos (falta x pago).
 - v94: na conferência da fatura escolhe-se o banco (cartões existentes ou "Outro banco", que cria o cartão com dias de fechamento/vencimento); `lido.banco` é detectado no PDF; a conferência do total desconta créditos.
 - v95: tela Cartões em duas colunas (cartão + envio da fatura à esquerda, fatura do mês à direita); o cartão não usa mais a classe `.linha` (é a linha de ajustes e criava divisórias).
+- v96: cada lançamento mostra a data (na parcela movida de fatura, "compra em dd/mm") e as parceladas ganham etiqueta "Parcela N de T". Hora não existe nos extratos, então não é mostrada.
