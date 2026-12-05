@@ -77,3 +77,4 @@ Bases e repositórios de referência da Larissa: consulte a seção "Repositóri
 - v105 (04/12/2026): Lançamentos mostra compra no cartão no mês do vencimento da fatura (F.dataVista). PDF importado pode trazer "Dia de fechamento:", "Limite total do cartão: R$", "Limite disponível: R$", "Situação: fatura paga" (atualiza o cartão); opção "Já paguei, não mexer no saldo".
 - v106 (04/12/2026): cartão de banco reconhecido usa sempre a cor do banco (Bradesco vermelho).
 - v107 (05/12/2026): aplicativo instalável sem loja (PWA): ícones PNG, manifesto, botão "Instalar" na entrada e em Mais opções (Android usa beforeinstallprompt; iPhone mostra os passos).
+- v108 (05/12/2026): ícones refeitos em canvas (os PNG da v107 saíram cortados); URL com ?v para o celular buscar de novo.
