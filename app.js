@@ -163,7 +163,7 @@
     } else {
       titulo = 'Entrar';
       corpo = `${msg}${social('Entrar')}<form id="auth" class="auth-f" novalidate>${campo('E-mail', '<input name="email" type="email" required autocomplete="username" inputmode="email">')}${campoSenha('Senha', 'name="senha" type="password" required autocomplete="current-password"')}${mostrar}${erro}<button class="btn bloco" type="submit">Entrar</button></form>
-        <p class="mut">${link('auth-esqueci', 'Esqueci minha senha')}</p>${V.cadastro === false ? '' : `<p class="mut">Ainda não tem conta? ${link('auth-cadastro', 'Criar conta grátis')}</p>`}`;
+        <button class="btn sec bloco esqueci-bt" type="button" data-acao="auth-esqueci">Esqueceu a senha?</button>${V.cadastro === false ? '' : `<p class="mut">Ainda não tem conta? ${link('auth-cadastro', 'Criar conta grátis')}</p>`}`;
     }
     const ic = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
     const selos = [
@@ -634,8 +634,8 @@
     if (!transf && /\bpix\b/i.test(l.desc || '')) info = { icone: iconePix(l.tipo), cor: '#32BCAD' }; /* PIX enviado / PIX recebido ganham ícone próprio */
     const cartao = F.ehCartao(l);
     const sub = transf ? `${esc(nomeConta(l.conta))} → ${esc(nomeConta(l.destino))}` : `${esc(l.categoria)} · ${cartao ? '💳 ' : ''}${esc(nomeConta(l.conta))}${(l.tags || []).map((t) => ` <span class="tag">#${esc(t)}</span>`).join('')}${l.por && V.esp && V.esp.papel !== 'sozinho' ? ` · ${esc(l.por)}` : ''}${(l.coment || []).length ? ` · 💬 ${l.coment.length}` : ''}`;
-    const sinal = l.tipo === 'receita' ? '+ ' : transf ? '' : '− ';
-    const cor = l.tipo === 'receita' ? 'pos' : transf ? '' : 'neg';
+    const sinal = l.tipo === 'receita' || l.valor < 0 ? '+ ' : transf ? '' : '− ';
+    const cor = l.tipo === 'receita' || l.valor < 0 ? 'pos' : transf ? '' : 'neg';
     /* data de cada lançamento (na parcela, o dia da compra) e etiqueta das parceladas; o banco não informa a hora */
     const compra = /Compra de (\d{2}\/\d{2})/.exec(l.nota || '');
     const dia = compra ? `compra em ${compra[1]}` : new Date(l.data + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }).replace('.', '');
@@ -643,7 +643,7 @@
     const etiqueta = parc ? ` <span class="selo parc">Parcela ${l.n} de ${l.de} · ${faltam ? `${faltam === 1 ? 'falta 1' : `faltam ${faltam}`}` : 'última'}</span>` : '';
     const titulo = l.desc ? (parc ? l.desc.replace(/ \(\d+\/\d+\)$/, '') : l.desc) : (transf ? 'Transferência' : l.categoria);
     const visto = cartao ? '' : `<button class="visto ${l.pago ? 'on' : ''}" type="button" data-acao="alternar" data-id="${l.id}" aria-label="Pago ou recebido: ${esc(l.desc || l.categoria)}" aria-pressed="${!!l.pago}">${l.pago ? '✓' : ''}</button>`;
-    return `<li><div class="item"><button class="item" style="border:0;padding:0;flex:1;min-width:0" type="button" data-acao="editar" data-id="${l.id}"><span class="ic" style="background:${info.cor}22">${info.icone}</span><span class="txt"><strong>${esc(titulo)}</strong><span class="item-data">📅 ${dia}${etiqueta}</span><span>${sub}${!l.pago && !cartao ? ' · <span class="selo hoje">Pendente</span>' : ''}</span></span><span class="val num ${cor}">${sinal}${m(l.valor)}</span></button>${visto}<button class="mais-lanc" type="button" data-acao="menu-lanc" data-id="${l.id}" aria-label="Editar ou excluir: ${esc(l.desc || l.categoria)}" title="Editar ou excluir">⋯</button></div></li>`;
+    return `<li><div class="item"><button class="item" style="border:0;padding:0;flex:1;min-width:0" type="button" data-acao="editar" data-id="${l.id}"><span class="ic" style="background:${info.cor}22">${info.icone}</span><span class="txt"><strong>${esc(titulo)}</strong><span class="item-data">📅 ${dia}${etiqueta}</span><span>${sub}${!l.pago && !cartao ? ' · <span class="selo hoje">Pendente</span>' : ''}</span></span><span class="val num ${cor}">${sinal}${m(Math.abs(l.valor))}</span></button>${visto}<button class="mais-lanc" type="button" data-acao="menu-lanc" data-id="${l.id}" aria-label="Editar ou excluir: ${esc(l.desc || l.categoria)}" title="Editar ou excluir">⋯</button></div></li>`;
   }
   function excluirLanc(base) {
     const d = D(); soltarAnexos([base]); d.lancs = d.lancs.filter((x) => x.id !== base.id); salvar(); render(); aviso('Lançamento excluído.');
@@ -835,7 +835,14 @@
       <p style="margin:6px 0 2px"><b>${avisoVenc}</b></p><p class="mut" style="margin:0 0 12px">${avisoFecha}</p>
       <div class="botoes">${f && !f.paga ? `<button class="btn" type="button" data-acao="pagar-fatura" data-id="${c.id}|${V.fmes}">Pagar fatura</button>` : ''}<button class="btn sec" type="button" data-acao="novo-no-cartao" data-id="${c.id}">Nova compra</button><button class="btn sec" type="button" data-acao="editar-cartao" data-id="${c.id}">Editar</button>${itens.length ? `<button class="link" type="button" data-acao="apagar-fatura" data-id="${c.id}|${V.fmes}">Apagar as compras desta fatura</button>` : ''}</div></section></div>
     </div>
-    ${(() => { const prox = todas.filter((x) => x.cartaoId === c.id && x.mes > V.fmes && !x.paga).slice(0, 6); if (!prox.length) return ''; return `<section class="card"><h2 class="secao" style="margin-top:0">Próximas faturas (parcelas e compras já lançadas)</h2><ul class="lista">${prox.map((x) => { const np = x.itens.filter((l) => l.modoSerie === 'parcelado').length; return `<li style="padding:8px 0"><div class="vm-par"><span>${esc(MES_CURTO(x.mes))}/${x.mes.slice(0, 4)} · vence ${DATA_CURTA(x.vencimento)}${np ? ` <small class="mut">(${np} ${np === 1 ? 'parcela' : 'parcelas'})</small>` : ''}</span><b class="num">${m(x.total)}</b></div></li>`; }).join('')}</ul></section>`; })()}
+    ${(() => {
+      /* parcelas que ainda vão cair: uma linha por compra, como no app do banco */
+      const depois = todas.filter((x) => x.cartaoId === c.id && x.mes > V.fmes && !x.paga);
+      const compras = {}; depois.forEach((f2) => f2.itens.filter((l) => l.modoSerie === 'parcelado' && !l.pago).forEach((l) => { const k = l.serie; (compras[k] = compras[k] || { nome: l.desc.replace(/ \(\d+\/\d+\)$/, ''), de: l.de, itens: [] }).itens.push({ ...l, mes: f2.mes }); }));
+      const lista = Object.values(compras); if (!lista.length) return '';
+      const total = F.arred(lista.reduce((t, x) => t + x.itens.reduce((u, l) => u + l.valor, 0), 0));
+      return `<section class="card"><h2 class="secao" style="margin-top:0">Parcelas que ainda vão cair</h2><p class="mut">Compras parceladas deste cartão que entram nas próximas faturas. Ao todo, ainda faltam <b class="num">${m(total)}</b>.</p><ul class="lista">${lista.map((x) => { const n = x.itens.length; const fim = x.itens[n - 1].mes; return `<li style="padding:10px 0"><div class="vm-par"><b>${esc(x.nome)}</b><b class="num">${m(x.itens[0].valor)} <small class="mut">por mês</small></b></div><small class="mut">${n === 1 ? `Falta 1 parcela (a ${x.itens[0].n} de ${x.de})` : `Faltam ${n} parcelas (da ${x.itens[0].n} à ${x.itens[n - 1].n}, de ${x.de})`} · última em ${esc(nomeMes(fim))}</small></li>`; }).join('')}</ul></section>`;
+    })()}
     ${cats.length ? `<section class="card"><h2 class="secao" style="margin-top:0">Onde esta fatura foi gasta</h2>${cats.map(([nome, v]) => { const i = catInfo(nome, 'despesa'); const pc = total ? Math.round((v / total) * 100) : 0; return `<div style="margin:8px 0"><div class="vm-par"><span>${i.icone} ${esc(nome)}</span><span class="num">${m(v)} · ${pc}%</span></div><div class="barra ok" style="margin-top:4px"><i style="width:${pc}%"></i></div></div>`; }).join('')}</section>` : ''}
     ${itens.length ? `<div class="card" style="padding:4px 14px"><ul class="lista">${itens.map(itemLanc).join('')}</ul></div>` : `<div class="card vazio"><span class="emoji">🧾</span><p>Nenhuma compra nesta fatura. Lance uma compra no cartão ou importe o extrato do banco em Mais opções.</p><button class="btn" type="button" data-acao="novo-no-cartao" data-id="${c.id}">Lançar compra no ${esc(c.nome)}</button></div>`}`;
   }
@@ -1929,7 +1936,7 @@
 
   /* PDF da fatura: lê o texto no próprio aparelho (pdf.js, carregado só quando preciso). Nada do arquivo sai do navegador. */
   async function carregarPdfJs() {
-    if (!window.pdfjsLib) { window.pdfjsLib = await import('./vendor/pdfjs/pdf.min.js?v=96'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js?v=96'; }
+    if (!window.pdfjsLib) { window.pdfjsLib = await import('./vendor/pdfjs/pdf.min.js?v=97'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js?v=97'; }
     return window.pdfjsLib;
   }
   async function lerPDF(bytes) {
@@ -2000,8 +2007,10 @@
       lista.forEach((l, i) => {
         if (!fd.get('sel-' + i)) return;
         const tipo = inverter ? (l.tipo === 'receita' ? 'despesa' : 'receita') : l.tipo;
-        if (cartao && tipo === 'receita') return;
+        const credito = cartao && tipo === 'receita';
+        if (credito && !pronto) return; /* no OFX/CSV a entrada no cartão é o pagamento; no PDF os pagamentos já ficaram de fora, então é estorno */
         const x = { ...l, tipo, id: uid(), conta, boleto: false, pago: !cartao, categoria: fd.get('cat-' + i) || 'Outros' };
+        if (credito) Object.assign(x, { tipo: 'despesa', valor: -x.valor, categoria: 'Outros', desc: `Crédito: ${x.desc}` }); /* abate do total da fatura */
         /* tudo desta fatura cai no mês escolhido: quem já estava nele mantém a data da compra */
         const cc = cartao ? d.cartoes.find((y) => y.id === F.idCartao({ conta })) : null; const vm = fd.get('mesfat') || (lido.vencimento || '').slice(0, 7);
         if (cc && vm && F.faturaDe(cc, x.data).mes !== vm) { const nova = dataNaFatura(cc, vm); if (nova) { x.nota = `Compra de ${DATA_CURTA(x.data)}`; x.data = nova; } }
@@ -2011,7 +2020,7 @@
           if (repetido(x)) { ignorados++; return; }
           marcar(x); d.lancs.push(x); n++;
           if (fd.get('futuras')) for (let k = 1; k <= l.parcela.de - l.parcela.n; k++) {
-            const y = { ...x, id: uid(), data: dataSerie(x.data, 'mes', k), pago: false, n: l.parcela.n + k, desc: `${base} (${l.parcela.n + k}/${l.parcela.de})` };
+            const y = { ...x, ref: x.ref ? x.ref.replace(`|${l.parcela.n}/${l.parcela.de}|`, `|${l.parcela.n + k}/${l.parcela.de}|`) : undefined, id: uid(), data: dataSerie(x.data, 'mes', k), pago: false, n: l.parcela.n + k, desc: `${base} (${l.parcela.n + k}/${l.parcela.de})` };
             if (repetido(y)) continue; marcar(y); d.lancs.push(y); n++;
           }
           return;

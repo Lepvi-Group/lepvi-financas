@@ -728,6 +728,9 @@
       lista.push({ data, desc: desc.slice(0, 80), valor: Math.abs(valor), tipo: credito ? 'receita' : 'despesa', ...(parcela ? { parcela } : {}) });
     });
     const mt = txt.match(/(?:total a pagar|total da (?:sua )?fatura|total desta fatura|valor da fatura)[^\d\n]{0,30}(?:\n[^\d\n]{0,30})?(\d{1,3}(?:\.\d{3})*,\d{2})/i);
+    /* identidade de cada linha: duas compras iguais no mesmo dia entram as duas; importar o mesmo PDF de novo não repete */
+    const vistos = {};
+    lista.forEach((x) => { const k = `pdf|${x.data}|${x.valor}|${x.desc}|${x.parcela ? `${x.parcela.n}/${x.parcela.de}` : ''}`; vistos[k] = (vistos[k] || 0) + 1; x.ref = `${k}|${vistos[k]}`; });
     lista.cartao = true; lista.vencimento = vencimento; lista.total = mt ? numeroBR(mt[1]) : undefined;
     /* de qual banco é: o nome que mais aparece no PDF */
     const baixo = txt.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();

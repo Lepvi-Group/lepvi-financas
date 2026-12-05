@@ -378,3 +378,8 @@ test('fatura do Mercado Pago: coluna ao lado não vira valor e parcela colada no
   assert.deepEqual(r.map((x) => x.parcela), [{ n: 5, de: 5 }, { n: 3, de: 3 }]);
   assert.equal(r[1].desc, 'SUPERMERCADO NOBRE L ALFENAS'); assert.equal(r.total, 171.52);
 });
+
+test('fatura em PDF: compras iguais no mesmo dia têm identidades diferentes', () => {
+  const r = F.lerFaturaPDF(['05/11 PASTELARIA 19,50', '05/11 PASTELARIA 19,50']);
+  assert.equal(r.length, 2); assert.notEqual(r[0].ref, r[1].ref);
+});
