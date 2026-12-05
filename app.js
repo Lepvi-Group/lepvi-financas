@@ -684,7 +684,7 @@
   }
   const txtSel = () => `${V.sel.size} ${V.sel.size === 1 ? 'selecionado' : 'selecionados'}`;
   const barraSel = () => (V.sel
-    ? `<div class="barra-sel" role="toolbar" aria-label="Selecionar vários"><b id="sel-n" aria-live="polite">${txtSel()}</b><button class="btn mini sec" type="button" data-acao="sel-todos">Marcar todos</button><button class="btn mini" type="button" data-acao="sel-cat">Mudar categoria</button><button class="link" type="button" data-acao="sel-sair">Cancelar</button></div>`
+    ? `<div class="barra-sel" role="toolbar" aria-label="Selecionar vários"><b id="sel-n" aria-live="polite">${txtSel()}</b><button class="btn mini sec" type="button" data-acao="sel-todos">Marcar todos</button><button class="btn mini" type="button" data-acao="sel-cat">Mudar categoria</button><button class="btn mini perigo" type="button" data-acao="sel-excluir">Excluir</button><button class="link" type="button" data-acao="sel-sair">Cancelar</button></div>`
     : '<div class="sel-abrir"><button class="btn mini sec" type="button" data-acao="sel-abrir">Selecionar vários</button></div>');
   function marcar(botao, on) { if (on) V.sel.add(botao.dataset.id); else V.sel.delete(botao.dataset.id); botao.setAttribute('aria-pressed', String(on)); $('#sel-n').textContent = txtSel(); }
   function formCategoriaMassa() {
@@ -796,12 +796,16 @@
 
   function listaLancs() {
     const d = D();
-    const dv = (x) => F.dataVista(x, d.cartoes); let l = d.lancs.filter((x) => F.mesDe(dv(x)) === V.mes && !F.doExtrato(x));
+    const dv = (x) => F.dataVista(x, d.cartoes); let l = d.lancs.filter((x) => F.mesDe(dv(x)) === V.mes && !F.doExtrato(x) && !F.ehCartao(x)); /* compra no cartão não aparece solta: entra na fatura (uma linha só) */
     if (V.filtro !== 'todos') l = l.filter((x) => x.tipo === V.filtro);
     const sem = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const q = V.q.trim().toLowerCase();
     if (q) { const pal = sem(q).split(/\s+/).filter(Boolean); l = l.filter((x) => { const t = sem(`${x.desc} ${x.categoria} ${nomeConta(x.conta)} ${(x.tags || []).join(' ')} ${x.nota || ''}`); return pal.every((w) => t.includes(w)); }); }
-    if (!l.length) return q ? `<div class="card vazio"><span class="emoji">🔍</span><p>Nada encontrado para "${esc(V.q.trim())}" em ${esc(NOME_MES(V.mes))}. Troque o mês acima ou apague a busca.</p><button class="btn sec" type="button" data-acao="limpar-busca">Limpar a busca</button></div>` : '<div class="card vazio"><span class="emoji">🗒️</span><p>Nenhum lançamento aqui.</p><button class="btn" type="button" data-acao="novo">Novo lançamento</button></div>';
+    const sem0 = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const palq = sem0(q).split(/\s+/).filter(Boolean);
+    const fatsMes = (V.filtro === 'todos' || V.filtro === 'despesa') ? F.contasDoMes(d.lancs, d.cartoes, V.mes).itens.filter((i) => i.tipo === 'fatura' && i.valor > 0 && palq.every((w) => sem0(i.titulo).includes(w))) : [];
+    const fats = fatsMes.filter((i) => !i.pago); const fatsPagas = fatsMes.filter((i) => i.pago);
+    if (!l.length && !fatsMes.length) return q ? `<div class="card vazio"><span class="emoji">🔍</span><p>Nada encontrado para "${esc(V.q.trim())}" em ${esc(NOME_MES(V.mes))}. Troque o mês acima ou apague a busca.</p><button class="btn sec" type="button" data-acao="limpar-busca">Limpar a busca</button></div>` : '<div class="card vazio"><span class="emoji">🗒️</span><p>Nenhum lançamento aqui.</p><button class="btn" type="button" data-acao="novo">Novo lançamento</button></div>';
     const ord = S.ordem === 'asc';
     const blocoDiasArr = (arr, crescente) => {
       const dias = {}; arr.sort((a, b) => (crescente ? dv(a).localeCompare(dv(b)) : dv(b).localeCompare(dv(a))) || b.data.localeCompare(a.data)).forEach((x) => { (dias[dv(x)] = dias[dv(x)] || []).push(x); });
@@ -812,17 +816,17 @@
       });
     };
     const blocoDias = (arr, crescente) => blocoDiasArr(arr, crescente).map((e) => e[1]).join('');
-    if (q) return `<p class="mut busca-res" role="status">${l.length} ${l.length === 1 ? 'resultado' : 'resultados'} para "${esc(V.q.trim())}" em ${esc(NOME_MES(V.mes))}</p>${blocoDias(l, !ord)}`;
     /* o que ainda falta pagar ou receber vem primeiro, do vencimento mais próximo para o mais distante; o que já foi vem depois, do mais recente para o mais antigo */
     const pend = l.filter((x) => !x.pago && x.tipo !== 'transf' && !F.ehCartao(x)); const feitos = l.filter((x) => !pend.includes(x));
-    /* fatura de cartão aberta que vence neste mês também falta pagar: entra na lista com o botão Paguei */
-    const fats = !q && (V.filtro === 'todos' || V.filtro === 'despesa') ? F.aPagar(d.lancs, d.cartoes).filter((i) => i.tipo === 'fatura' && F.mesDe(i.vencimento) === V.mes && i.valor > 0) : [];
-    if (!pend.length && !fats.length) return blocoDias(feitos, ord);
+    const blocoFat = (arr, item) => arr.map((i) => [i.vencimento, `<div class="dia"><span class="dia-nome">${esc(DIA_LONGO(i.vencimento))}</span><span class="num">${m(-i.valor)}</span></div><div class="card" style="padding:4px 14px"><ul class="lista">${item(i)}</ul></div>`]);
+    const feitosHtml = () => blocoDiasArr(feitos, ord).concat(blocoFat(fatsPagas, itemPago)).sort((x, y) => (ord ? x[0].localeCompare(y[0]) : y[0].localeCompare(x[0]))).map((e) => e[1]).join('');
+    const topo = q ? `<p class="mut busca-res" role="status">${l.length + fatsMes.length} ${l.length + fatsMes.length === 1 ? 'resultado' : 'resultados'} para "${esc(V.q.trim())}" em ${esc(NOME_MES(V.mes))}</p>` : '';
+    if (!pend.length && !fats.length) return topo + feitosHtml();
     const total = (arr, extra = 0) => F.arred(arr.filter((x) => x.tipo !== 'transf').reduce((t, x) => t + (x.tipo === 'receita' ? x.valor : -x.valor), 0) - extra);
     const faixa = (cls, ic, tit, sub, arr, extra = [], soma = 0) => `<div class="faixa ${cls}"><span class="faixa-ic" aria-hidden="true">${ic}</span><div><h2>${tit}</h2><small>${arr.length + extra.length} ${arr.length + extra.length === 1 ? 'lançamento' : 'lançamentos'}${sub}</small></div><b class="num">${m(total(arr, soma))}</b></div>`;
-    const blocosFat = fats.map((i) => [i.vencimento, `<div class="dia"><span class="dia-nome">${esc(DIA_LONGO(i.vencimento))}</span><span class="num">${m(-i.valor)}</span></div><div class="card" style="padding:4px 14px"><ul class="lista">${itemPagar(i)}</ul></div>`]);
+    const blocosFat = blocoFat(fats, itemPagar);
     const pendHtml = blocoDiasArr(pend, true).concat(blocosFat).sort((x, y) => x[0].localeCompare(y[0])).map((e) => e[1]).join('');
-    return `<section class="bloco-pend">${faixa('pend', '⏳', 'Falta pagar ou receber', ' · o que vence primeiro vem primeiro', pend, fats, fats.reduce((s, i) => s + i.valor, 0))}${pendHtml}</section>${feitos.length ? `<section class="bloco-feito">${faixa('feito', '✅', 'Já pagos e recebidos', '', feitos)}${blocoDias(feitos, ord)}</section>` : ''}`;
+    return `<section class="bloco-pend">${faixa('pend', '⏳', 'Falta pagar ou receber', ' · o que vence primeiro vem primeiro', pend, fats, fats.reduce((s, i) => s + i.valor, 0))}${pendHtml}</section>${feitos.length || fatsPagas.length ? `<section class="bloco-feito">${faixa('feito', '✅', 'Já pagos e recebidos', '', feitos, fatsPagas, fatsPagas.reduce((x, i) => x + i.valor, 0))}${feitosHtml()}</section>` : ''}`;
   }
   function listaSeries() {
     const d = D(); const hoje = F.hojeISO(); const mapa = {};
@@ -1129,7 +1133,7 @@
     <div class="duas"><div class="card kpi"><span class="kpi-t">Entrou</span><b class="pos num">${m(entrou)}</b><span class="kpi-s">PIX recebido: <b class="num">${m(pixIn)}</b></span></div><div class="card kpi"><span class="kpi-t">Saiu</span><b class="neg num">${m(saiu)}</b><span class="kpi-s">PIX enviado: <b class="num">${m(pixOut)}</b></span></div></div>
     ${noCartao.length || idsCartao.size ? `<div class="card" style="display:flex;justify-content:space-between;align-items:center"><span class="mut">💳 Compras no cartão do banco (vão para a fatura)</span><b class="num neg">${m(cartaoTotal)}</b></div>` : ''}
     <div class="chips" role="group" aria-label="Filtrar o extrato">${fchip('tudo', 'Tudo')}${fchip('entradas', 'Entradas')}${fchip('saidas', 'Saídas')}${fchip('pix', 'PIX')}${idsCartao.size ? fchip('cartao', 'Cartão') : ''}</div>
-    ${corpo}${voltar}`;
+    ${barraSel()}${corpo}${voltar}`;
   }
 
   /* ---------- Assistente: pergunte sobre a sua conta (tudo calculado no aparelho, nada sai do app) ---------- */
@@ -1512,7 +1516,7 @@
       ${troca('soma', 'Somar no saldo geral', !c.fora)}
       <div class="botoes">${novo || D().contas.length < 2 ? '' : '<button class="btn perigo" type="button" id="exc">Excluir</button>'}<button class="btn" type="submit">Salvar</button></div>`,
     (fd) => {
-      const reg = { nome: fd.get('nome').trim(), cor: fd.get('cor'), fora: !fd.get('soma'), tipo: fd.get('tipoConta') || 'corrente' };
+      const reg = { nome: fd.get('nome').trim(), cor: F.corSegura(fd.get('cor') || c.cor, CORES[0]), fora: !fd.get('soma'), tipo: fd.get('tipoConta') || 'corrente' }; /* banco com cor da marca (ex.: amarelo do Mercado Pago) não tem bolinha na lista: sem isto salvava cor vazia e a tela quebrava */
       const valorSaldo = F.arred(F.numeroBR(fd.get('saldo') || '0'));
       if (novo) D().contas.push({ id: uid(), saldoInicial: valorSaldo, ...reg });
       else {
@@ -2333,6 +2337,13 @@
       'sel-todos': () => { const bs = [...document.querySelectorAll('[data-acao=marcar]')]; const on = bs.some((b) => b.getAttribute('aria-pressed') !== 'true'); bs.forEach((b) => marcar(b, on)); },
       marcar: () => marcar(t, !V.sel.has(id)),
       'sel-cat': () => formCategoriaMassa(),
+      'sel-excluir': async () => {
+        const d = D(); const escolhidos = d.lancs.filter((l) => V.sel && V.sel.has(l.id));
+        if (!escolhidos.length) { aviso('Marque pelo menos um lançamento.'); return; }
+        const tot = F.arred(escolhidos.reduce((x, l) => x + l.valor, 0));
+        if (!(await confirmar(`Excluir ${escolhidos.length} ${escolhidos.length === 1 ? 'lançamento' : 'lançamentos'}?`, `Serão apagados ${escolhidos.length} lançamentos, somando ${m(tot)}. Não dá para desfazer.`, 'Excluir'))) return;
+        const ids = new Set(escolhidos.map((l) => l.id)); soltarAnexos(escolhidos); d.lancs = d.lancs.filter((l) => !ids.has(l.id)); V.sel = null; salvar(); render(); aviso(`${escolhidos.length} lançamentos excluídos.`);
+      },
       'menu-lanc': () => menuLanc(d.lancs.find((l) => l.id === id)),
       alternar: () => { const l = d.lancs.find((x) => x.id === id); l.pago = !l.pago; salvar(); render(); aviso(l.pago ? 'Marcado como pago/recebido.' : 'Voltou para pendente.'); },
       'novo-cartao': () => formCartao(),
