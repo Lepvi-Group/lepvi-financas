@@ -1009,3 +1009,4 @@ label.rap { cursor: pointer; }
 .bloco-pend .card { border-left: 5px solid var(--ambar); }
 .bloco-feito .card { border-left: 5px solid var(--verde); background: #F3FAF7; }
 html[data-tema="escuro"] .bloco-feito .card, html[data-contraste="alto"] .bloco-feito .card { background: var(--branco); }
+.duas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

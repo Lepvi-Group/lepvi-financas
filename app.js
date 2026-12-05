@@ -1922,7 +1922,7 @@
 
   /* PDF da fatura: lê o texto no próprio aparelho (pdf.js, carregado só quando preciso). Nada do arquivo sai do navegador. */
   async function carregarPdfJs() {
-    if (!window.pdfjsLib) { window.pdfjsLib = await import('./vendor/pdfjs/pdf.min.js?v=93'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js?v=93'; }
+    if (!window.pdfjsLib) { window.pdfjsLib = await import('./vendor/pdfjs/pdf.min.js?v=94'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js?v=94'; }
     return window.pdfjsLib;
   }
   async function lerPDF(bytes) {
@@ -1947,19 +1947,24 @@
     const lista = lido.slice(0, 400);
     if (!lista.length) { aviso('Não encontrei lançamentos nesse arquivo. Confira se é o extrato ou a fatura em OFX, CSV ou PDF.'); return; }
     const d = D(); const contas = d.contas.map((c) => [c.id, c.nome]).concat(d.cartoes.map((c) => ['c:' + c.id, '💳 ' + c.nome]));
-    const inicial = lido.cartao && d.cartoes.length ? 'c:' + (d.cartoes.some((c) => c.id === V.cartao) ? V.cartao : d.cartoes[0].id) : contas[0][0];
+    const bancoLido = lido.banco ? F.BANCOS.find((b) => b[0] === lido.banco) : null;
+    const doBanco = bancoLido && d.cartoes.find((c) => { const v = F.bancoVisual(c.nome); return v && v.id === bancoLido[0]; });
+    const inicial = !lido.cartao ? contas[0][0] : doBanco ? 'c:' + doBanco.id : bancoLido || !d.cartoes.length ? 'novo' : 'c:' + (d.cartoes.some((c) => c.id === V.cartao) ? V.cartao : d.cartoes[0].id);
+    const diaVenc = lido.vencimento ? Number(lido.vencimento.slice(8, 10)) : 10; const diaFecha = ((diaVenc - 8 + 29) % 30) + 1;
     /* a pessoa diz de que mês é a fatura; começa no vencimento lido do arquivo ou no mês que está na tela */
     const mesIni = lido.vencimento ? lido.vencimento.slice(0, 7) : V.fmes || F.mesDe(F.hojeISO());
     const meses = [...new Set(Array.from({ length: 16 }, (_, i) => F.somaMes(F.mesDe(F.hojeISO()), 3 - i)).concat(mesIni))].sort().reverse();
     const opcCat = (tipo, sel) => catsDe(tipo).filter((c) => c.nome !== 'Cartão').map((c) => `<option value="${esc(c.nome)}" ${c.nome === sel ? 'selected' : ''}>${esc(c.icone)} ${esc(c.nome)}</option>`).join('');
     const linhas = lista.map((l, i) => { const sug = F.sugerirCategoria(l.desc, l.tipo, d.lancs); return `<div class="imp-lin"><label class="imp-sel"><input type="checkbox" name="sel-${i}" checked aria-label="Importar ${esc(l.desc)}"><span class="imp-d"><b>${esc(l.desc)}${l.parcela ? ` <span class="selo">${l.parcela.n}/${l.parcela.de}</span>` : ''}</b><small>${DATA_CURTA(l.data)} · <span class="num ${l.tipo === 'receita' ? 'pos' : 'neg'}">${l.tipo === 'receita' ? '+' : '−'} ${F.brl(l.valor)}</span></small></span></label><select name="cat-${i}" aria-label="Categoria de ${esc(l.desc)}">${opcCat(l.tipo, sug)}</select></div>`; }).join('');
-    const fatura = !!(lido.cartao && d.cartoes.length);
+    const fatura = !!lido.cartao;
     const soma = F.arred(lista.filter((x) => x.tipo === 'despesa').reduce((t, x) => t + x.valor, 0));
     const pa = lista.filter((x) => x.tipo === 'despesa' && x.parcela); const falta = F.arred(pa.reduce((t, x) => t + x.valor * (x.parcela.de - x.parcela.n), 0));
-    const dif = lido.total ? F.arred(lido.total - soma) : 0;
-    const resumo = `<div class="rep-resumo"><b>${lista.length} ${lista.length === 1 ? 'item lido' : 'itens lidos'}, somando ${F.brl(soma)}</b>${pa.length ? `<br>${pa.length} parceladas. Ainda faltam ${F.brl(falta)} nas próximas faturas.` : ''}</div>${dif ? `<p class="erro-dlg" role="alert">Atenção: o PDF diz que o total é ${F.brl(lido.total)}, mas li ${F.brl(soma)} (diferença de ${F.brl(Math.abs(dif))}). Confira os itens abaixo antes de importar.</p>` : lido.total ? '<p class="erro-dlg ok" role="status">A soma bate com o total da fatura.</p>' : ''}`;
+    const creditos = F.arred(lista.filter((x) => x.tipo === 'receita').reduce((t, x) => t + x.valor, 0));
+    const dif = lido.total ? F.arred(lido.total - (soma - creditos)) : 0;
+    const resumo = `<div class="rep-resumo"><b>${lista.length} ${lista.length === 1 ? 'item lido' : 'itens lidos'}, somando ${F.brl(soma)}</b>${pa.length ? `<br>${pa.length} parceladas. Ainda faltam ${F.brl(falta)} nas próximas faturas.` : ''}</div>${dif ? `<p class="erro-dlg" role="alert">Atenção: o PDF diz que o total é ${F.brl(lido.total)}, mas li ${F.brl(soma - creditos)}${creditos ? ` (compras menos ${F.brl(creditos)} de créditos)` : ''} (diferença de ${F.brl(Math.abs(dif))}). Confira os itens abaixo antes de importar.</p>` : lido.total ? '<p class="erro-dlg ok" role="status">A soma bate com o total da fatura.</p>' : ''}`;
     const destino = fatura
-      ? campo('1. De qual cartão é esta fatura?', radios('conta', d.cartoes.map((c) => ['c:' + c.id, '💳 ' + c.nome]), inicial))
+      ? campo('1. De qual banco é esta fatura?', radios('conta', d.cartoes.map((c) => ['c:' + c.id, '💳 ' + c.nome]).concat([['novo', '➕ Outro banco']]), inicial))
+        + `<div data-novo ${inicial === 'novo' ? '' : 'hidden'}>${campo('Qual banco?', `<select name="banco">${F.BANCOS.map((b) => `<option value="${b[0]}" ${bancoLido && b[0] === bancoLido[0] ? 'selected' : ''}>${esc(b[1])}</option>`).join('')}</select>`)}<div class="duas">${campo('Dia que fecha', `<input name="fecha" type="number" min="1" max="31" inputmode="numeric" value="${diaFecha}">`)}${campo('Dia que vence', `<input name="vence" type="number" min="1" max="31" inputmode="numeric" value="${diaVenc}">`)}</div></div>`
         + campo('2. De que mês ela é? (mês do vencimento)', `<select name="mesfat">${meses.map((x) => `<option value="${x}" ${x === mesIni ? 'selected' : ''}>${esc(nomeMes(x))}</option>`).join('')}</select>`)
         + campo('3. Você já pagou?', radios('paga', [['nao', 'Ainda não'], ['sim', 'Já paguei']], 'nao'))
         + `<div data-pagou hidden>${campo('De qual conta saiu o dinheiro?', radios('pagou', d.contas.map((x) => [x.id, x.nome]), d.contas[0].id))}</div>`
@@ -1971,7 +1976,14 @@
       <div class="card linhas imp-lista">${linhas}</div>
       <div class="botoes rodape-form"><button class="btn sec" type="button" data-fechar>Cancelar</button><button class="btn" type="submit">Importar</button></div>`,
     (fd) => {
-      const conta = fd.get('conta'); const cartao = F.ehCartao({ conta }); const inverter = !!fd.get('inverter');
+      let conta = fd.get('conta');
+      if (conta === 'novo') { /* fatura de um banco que ainda não tinha cartão cadastrado: cria o cartão */
+        const b = F.BANCOS.find((x) => x[0] === fd.get('banco')) || F.BANCOS[0]; const dia = (v, p) => Math.min(31, Math.max(1, parseInt(v, 10) || p));
+        let c = d.cartoes.find((x) => { const v = F.bancoVisual(x.nome); return v && v.id === b[0]; });
+        if (!c) { c = { id: uid(), nome: b[1], limite: 0, fechamento: dia(fd.get('fecha'), diaFecha), vencimento: dia(fd.get('vence'), diaVenc), cor: b[3] }; d.cartoes.push(c); }
+        conta = 'c:' + c.id;
+      }
+      const cartao = F.ehCartao({ conta }); const inverter = !!fd.get('inverter');
       /* Repetido: mesmo código do banco (ref/FITID) na mesma conta; sem código, mesma data, valor, descrição e conta.
          Com código, duas compras iguais no mesmo dia entram as duas. */
       const chave = (l) => `${l.data}|${l.valor}|${l.desc}|${l.conta}`; const chRef = (l) => `${l.conta}|${l.ref}`;
@@ -2012,7 +2024,8 @@
         }
       }
       salvar(); render(); aviso(`${n} lançamentos importados${ignorados ? ` (${ignorados} repetidos ignorados)` : ''}.`);
-    }, (f) => { const p = f.querySelector('[data-pagou]'); if (p) f.querySelectorAll('input[name=paga]').forEach((r) => r.addEventListener('change', () => { p.hidden = f.paga.value !== 'sim'; })); });
+    }, (f) => { const nv = f.querySelector('[data-novo]'); if (nv) f.querySelectorAll('input[name=conta]').forEach((r) => r.addEventListener('change', () => { nv.hidden = (f.querySelector('input[name=conta]:checked') || {}).value !== 'novo'; }));
+      const p = f.querySelector('[data-pagou]'); if (p) f.querySelectorAll('input[name=paga]').forEach((r) => r.addEventListener('change', () => { p.hidden = f.paga.value !== 'sim'; })); });
   }
 
   /* ---------- exemplo ---------- */

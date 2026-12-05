@@ -729,6 +729,11 @@
     });
     const mt = txt.match(/(?:total a pagar|total da (?:sua )?fatura|total desta fatura|valor da fatura)[^\d\n]{0,30}(?:\n[^\d\n]{0,30})?(\d{1,3}(?:\.\d{3})*,\d{2})/i);
     lista.cartao = true; lista.vencimento = vencimento; lista.total = mt ? numeroBR(mt[1]) : undefined;
+    /* de qual banco é: o nome que mais aparece no PDF */
+    const baixo = txt.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    const achados = [['bradesco', /bradesco/g], ['nubank', /nubank|nu pagamentos/g], ['itau', /\bitau\b/g], ['santander', /santander/g], ['mercadopago', /mercado ?pago/g], ['inter', /banco inter\b/g], ['c6', /\bc6 ?bank\b/g], ['caixa', /caixa economica|cartoes caixa/g], ['bb', /banco do brasil|ourocard/g]]
+      .map(([id, re]) => [id, (baixo.match(re) || []).length]).sort((a, b) => b[1] - a[1]);
+    lista.banco = achados[0][1] ? achados[0][0] : undefined;
     return lista;
   }
 
