@@ -866,7 +866,7 @@
       <div class="cc-col"><div class="mes"><button type="button" data-acao="fmes" data-d="-1" aria-label="Fatura anterior">‹</button><strong>Fatura de ${esc(MES_CURTO(V.fmes))}/${V.fmes.slice(0, 4)}</strong><button type="button" data-acao="fmes" data-d="1" aria-label="Próxima fatura">›</button></div>
       <section class="card"><div class="sec-h"><div><small>Valor da fatura</small><b class="num" style="font-size:28px;font-weight:600;display:block">${m(total)}</b></div>${status}</div>
       <p style="margin:6px 0 2px"><b>${avisoVenc}</b></p><p class="mut" style="margin:0 0 12px">${avisoFecha}</p>
-      <div class="botoes">${f && !f.paga ? `<button class="btn" type="button" data-acao="pagar-fatura" data-id="${c.id}|${V.fmes}">Pagar fatura</button>` : ''}<button class="btn sec" type="button" data-acao="novo-no-cartao" data-id="${c.id}">Nova compra</button><button class="btn sec" type="button" data-acao="editar-cartao" data-id="${c.id}">Editar</button>${itens.length ? `<button class="link" type="button" data-acao="apagar-fatura" data-id="${c.id}|${V.fmes}">Apagar as compras desta fatura</button>` : ''}</div></section></div>
+      <div class="botoes">${f && !f.paga ? `<button class="btn" type="button" data-acao="pagar-fatura" data-id="${c.id}|${V.fmes}">Pagar fatura</button><button class="btn sec" type="button" data-acao="marcar-paga" data-id="${c.id}|${V.fmes}">Marcar como paga</button>` : ''}${f && f.paga ? `<button class="btn sec" type="button" data-acao="desmarcar-paga" data-id="${c.id}|${V.fmes}">Marcar como não paga</button>` : ''}<button class="btn sec" type="button" data-acao="novo-no-cartao" data-id="${c.id}">Nova compra</button><button class="btn sec" type="button" data-acao="editar-cartao" data-id="${c.id}">Editar</button>${itens.length ? `<button class="link" type="button" data-acao="apagar-fatura" data-id="${c.id}|${V.fmes}">Apagar as compras desta fatura</button>` : ''}</div></section></div>
     </div>
     ${(() => {
       /* parcelas que ainda vão cair: uma linha por compra, como no app do banco */
@@ -1480,6 +1480,15 @@
     });
   }
 
+  /* "já paguei por fora": dá baixa (ou desfaz) sem tirar dinheiro de nenhuma conta; ao desfazer, sai também o pagamento registrado */
+  function marcarFatura(id, paga) {
+    const d = D(); const [cid, mes] = id.split('|'); const c = d.cartoes.find((x) => x.id === cid);
+    const f = F.faturas(d.lancs, d.cartoes).find((x) => x.cartaoId === cid && x.mes === mes); if (!f || !c) return;
+    f.itens.forEach((l) => { l.pago = paga; });
+    if (!paga) { const nome = `Fatura ${c.nome} ${mes.slice(5)}/${mes.slice(0, 4)}`; d.lancs = d.lancs.filter((x) => !(x.desc === nome && x.categoria === 'Cartão')); }
+    salvar(); render(); aviso(paga ? 'Fatura marcada como paga. Nenhum saldo foi alterado.' : 'Fatura voltou a ficar em aberto.', 'ok');
+  }
+
   /* para refazer uma importação que saiu errada: tira as compras desta fatura e o pagamento dela (as parcelas dos outros meses ficam) */
   function apagarFatura(id) {
     const d = D(); const [cid, mes] = id.split('|'); const c = d.cartoes.find((x) => x.id === cid);
@@ -1971,7 +1980,7 @@
 
   /* PDF da fatura: lê o texto no próprio aparelho (pdf.js, carregado só quando preciso). Nada do arquivo sai do navegador. */
   async function carregarPdfJs() {
-    if (!window.pdfjsLib) { window.pdfjsLib = await import('./vendor/pdfjs/pdf.min.js?v=100'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js?v=100'; }
+    if (!window.pdfjsLib) { window.pdfjsLib = await import('./vendor/pdfjs/pdf.min.js?v=101'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js?v=101'; }
     return window.pdfjsLib;
   }
   async function lerPDF(bytes) {
@@ -2228,6 +2237,8 @@
       pagar: () => pagarItem(t.dataset.tipo, id),
       'pagar-fatura': () => formPagarFatura(id),
       'apagar-fatura': () => apagarFatura(id),
+      'marcar-paga': () => marcarFatura(id, true),
+      'desmarcar-paga': () => marcarFatura(id, false),
       'novo-orc': () => formOrc(),
       'editar-orc': () => formOrc(id),
       'novo-obj': () => formObj(),

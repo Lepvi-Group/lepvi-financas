@@ -71,3 +71,4 @@ Bases e repositórios de referência da Larissa: consulte a seção "Repositóri
 - v99: no PDF vale o primeiro valor depois do nome (colunas ao lado são ignoradas); em compra no exterior, o valor após a cotação. A fatura Bradesco de dez/2026 transcrita soma 2.308,74 no leitor.
 
 - v100 (04/12/2026): criar categoria durante a edição mantém o MESMO lançamento (antes duplicava); editar não renumera parcela (restam só age se mudar; ajustarSerie preserva o número inicial; F.restaurarParcela conserta as já renumeradas pelo ref do PDF); "Selecionar vários" em Lançamentos e na fatura para mudar categoria em massa.
+- v101 (04/12/2026): na fatura, "Marcar como paga" (não mexe em saldo) e "Marcar como não paga" (desfaz e remove o pagamento registrado).
