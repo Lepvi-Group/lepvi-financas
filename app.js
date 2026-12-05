@@ -30,7 +30,7 @@
       const d = (s.dados[p] = Object.assign(vazio(), s.dados[p] || {}));
       /* cor e ícone vão para atributos/HTML: só aceita cor hexadecimal e ícone sem marcação (cópia de segurança de terceiros não injeta nada) */
       d.contas.forEach((c, i) => { c.cor = F.corSegura(c.cor, CORES[i % CORES.length]); });
-      d.cartoes.forEach((c, i) => { c.cor = F.corSegura(c.cor, CORES[(i + 1) % CORES.length]); });
+      d.cartoes.forEach((c, i) => { const b = F.bancoVisual(c.nome); c.cor = F.corSegura(b ? b.cor : c.cor, CORES[(i + 1) % CORES.length]); }); /* banco reconhecido usa a cor dele */
       (d.lancs || []).forEach(F.restaurarParcela);
       ['despesa', 'receita'].forEach((t) => { ((d.cats && d.cats[t]) || []).forEach((c) => { c.cor = F.corSegura(c.cor, '#94A3B8'); c.icone = F.iconeSeguro(c.icone); }); });
     });
@@ -1433,6 +1433,7 @@
     (fd) => {
       const reg = { nome: fd.get('nome').trim(), limite: F.arred(F.numeroBR(fd.get('limite'))), fechamento: +fd.get('fechamento'), vencimento: +fd.get('vencimento'), cor: fd.get('cor') || c.cor, final: String(fd.get('final') || '').replace(/\D/g, '').slice(0, 4) };
       if (!(reg.limite >= 0)) { aviso('Limite inválido.'); return false; }
+      const banco = F.bancoVisual(reg.nome); if (banco) reg.cor = banco.cor;
       /* só recalcula o ajuste se a pessoa mexeu no disponível (mudar o limite não pode ser anulado pelo valor antigo do campo) */
       const campoDisp = dlg.querySelector('[name=disponivel]'); const disp = String(fd.get('disponivel') || '').trim();
       if (disp !== campoDisp.defaultValue.trim()) reg.ajuste = disp ? F.arred(F.numeroBR(disp) - (reg.limite - (novo ? 0 : F.limiteUsado(D().lancs, c.id)))) : 0;
@@ -1992,7 +1993,7 @@
 
   /* PDF da fatura: lê o texto no próprio aparelho (pdf.js, carregado só quando preciso). Nada do arquivo sai do navegador. */
   async function carregarPdfJs() {
-    if (!window.pdfjsLib) { window.pdfjsLib = await import('./vendor/pdfjs/pdf.min.js?v=105'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js?v=105'; }
+    if (!window.pdfjsLib) { window.pdfjsLib = await import('./vendor/pdfjs/pdf.min.js?v=106'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js?v=106'; }
     return window.pdfjsLib;
   }
   async function lerPDF(bytes) {
