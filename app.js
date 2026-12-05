@@ -796,7 +796,7 @@
 
   function listaLancs() {
     const d = D();
-    const dv = (x) => F.dataVista(x, d.cartoes); let l = d.lancs.filter((x) => F.mesDe(dv(x)) === V.mes);
+    const dv = (x) => F.dataVista(x, d.cartoes); let l = d.lancs.filter((x) => F.mesDe(dv(x)) === V.mes && !F.doExtrato(x));
     if (V.filtro !== 'todos') l = l.filter((x) => x.tipo === V.filtro);
     const sem = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const q = V.q.trim().toLowerCase();
@@ -860,6 +860,7 @@
     }
     const chip = (v, t) => `<button type="button" data-acao="filtro" data-v="${v}" aria-pressed="${V.filtro === v}">${t}</button>`;
     return `<div class="tit"><h1>Lançamentos</h1></div>${abas}${seletorMes()}
+      <button class="link" type="button" data-acao="ver-extrato" data-id="todos">Ver o extrato do banco (movimentações) ›</button>
       <input class="busca" id="busca" type="search" placeholder="Buscar por descrição, categoria ou conta" value="${esc(V.q)}" aria-label="Buscar lançamentos">
       <div class="chips">${chip('todos', 'Todos')}${chip('receita', 'Receitas')}${chip('despesa', 'Despesas')}${D().lancs.some((l) => l.tipo === 'transf') ? chip('transf', 'Transferências') : ''}</div>
       ${barraSel()}
@@ -1053,6 +1054,7 @@
     ${grupo('Importar do banco',
       linha({ tag: 'label', icone: LI.subir, titulo: 'Importar extrato ou fatura', desc: 'PDF, print ou foto da fatura, OFX ou CSV (Nubank, Itaú, Inter…)', dentro: '<input id="arq" type="file" accept=".ofx,.qfx,.csv,.txt,.pdf,image/*" hidden>' })
       + linha({ icone: LI.texto, titulo: 'Como baixar o extrato do meu banco', desc: 'Passo a passo do Nubank, Itaú, Inter e outros', attrs: 'data-acao="como-exportar"' })
+      + linha({ icone: LI.baixar, titulo: 'Extrato do banco', desc: 'Entradas, saídas e Pix que vêm do banco, separados dos seus lançamentos', attrs: 'data-acao="ver-extrato" data-id="todos"' })
       + (V.rev && V.rev.length ? linha({ icone: LI.bell, titulo: 'Para revisar', desc: `${V.rev.length} aviso(s) do banco esperando você`, attrs: 'data-acao="revisar"' }) : '')
       + (ofLiberado() ? linha({ icone: LI.escudo, titulo: 'Bancos conectados', desc: V.of && V.of.conexoes.length ? `${V.of.conexoes.length} banco(s) conectado(s): entradas e compras no cartão` : 'Conecte o banco grátis pelo Meu Pluggy', attrs: 'data-acao="openfinance"' }) : ''))}
     ${grupo('Acompanhar',

@@ -39,7 +39,9 @@
   const idCartao = (l) => l.conta.slice(2);
 
   /* Resumo do mês pela data da compra (competência). */
-  const conta_ = (l) => (l.tipo === 'receita' || l.tipo === 'despesa') && !l.ignorar;
+  /* movimento de conta que veio do banco (Open Finance ou aviso): fica só na tela "Extrato do banco"; a Larissa quer em Lançamentos e nos resumos só o que ela lança. Compra no cartão continua valendo. */
+  const doExtrato = (l) => !ehCartao(l) && /veio d[oe] (banco|um aviso do banco)/i.test(l.nota || '');
+  const conta_ = (l) => (l.tipo === 'receita' || l.tipo === 'despesa') && !l.ignorar && !doExtrato(l);
   function resumoMes(lancs, mes) {
     const doMes = lancs.filter((l) => mesDe(l.data) === mes && conta_(l));
     const soma = (f) => arred(doMes.filter(f).reduce((s, l) => s + l.valor, 0));
@@ -812,7 +814,7 @@
     return c ? faturaDe(c, l.data).vencimento : l.data;
   }
 
-  const api = { dataVista, disponivel, restaurarParcela, iconeDoNome, parcelaDaDescricao, conciliar, lerFaturaPDF, juntarLinhasApp, tipoDoArquivo, corSegura, iconeSeguro, responder, bancoVisual, BANCOS, vincularSaldoBanco, ritmoOrcamento, decimoTerceiro, ferias, desempenho, acertarSaldoInicial, saldoAteDia, interpretarTexto, projecaoSaldo, gastosAnormais, reservaEmergencia, simularDividas, aReceber, dreMes, limiteMei, juntarDados, sobraPorDia, assinaturas, jurosCompostos, desafio52, contasDoMes, dividir, saldosDivisao, metaObjetivo, CATEGORIAS, catInfo, fluxoMes, sugerirCategoria, comparativo, maioresGastos, resumoPorTag, evolucao, orcamentoMes, arred, brl, mesDe, somaMes, hojeISO, faturaDe, resumoMes, faturas, aPagar, limiteUsado, saldoConta, lerOFX, lerCSV, textoArquivo, numeroBR, ehCartao, idCartao };
+  const api = { doExtrato, dataVista, disponivel, restaurarParcela, iconeDoNome, parcelaDaDescricao, conciliar, lerFaturaPDF, juntarLinhasApp, tipoDoArquivo, corSegura, iconeSeguro, responder, bancoVisual, BANCOS, vincularSaldoBanco, ritmoOrcamento, decimoTerceiro, ferias, desempenho, acertarSaldoInicial, saldoAteDia, interpretarTexto, projecaoSaldo, gastosAnormais, reservaEmergencia, simularDividas, aReceber, dreMes, limiteMei, juntarDados, sobraPorDia, assinaturas, jurosCompostos, desafio52, contasDoMes, dividir, saldosDivisao, metaObjetivo, CATEGORIAS, catInfo, fluxoMes, sugerirCategoria, comparativo, maioresGastos, resumoPorTag, evolucao, orcamentoMes, arred, brl, mesDe, somaMes, hojeISO, faturaDe, resumoMes, faturas, aPagar, limiteUsado, saldoConta, lerOFX, lerCSV, textoArquivo, numeroBR, ehCartao, idCartao };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Fin = api;
 })(typeof window !== 'undefined' ? window : globalThis);
