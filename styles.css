@@ -974,3 +974,30 @@ html[data-esquema="escuro"]:not([data-contraste="alto"]) .pl-ok { color: #0E2A20
 .pl-hist li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--linha,#E6E5E0);font-size:.95rem}
 .pl-hist li:last-child{border-bottom:0}
 .pl-hist li .num{margin-left:auto}
+
+/* Início: visão do mês */
+.vm-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.vm-tile { background: var(--papel); border-radius: 14px; padding: 14px 16px; display: grid; gap: 6px; }
+.vm-tile small { color: var(--suave); font-weight: 500; }
+.vm-tile > b { font-size: 24px; font-weight: 600; line-height: 1.1; }
+.vm-tile .barra { height: 8px; margin: 2px 0; }
+.vm-tile .barra.neg-b i { background: var(--vermelho); }
+.vm-sub { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--suave); }
+.vm-sub b { color: var(--tinta); font-weight: 600; margin-left: 4px; }
+.vm-tit { margin: 18px 0 8px; font-size: 15px; font-weight: 600; }
+.vm-cats { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.vm-cats li { display: flex; align-items: center; gap: 12px; }
+.vm-ic { flex: none; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; font-size: 18px; }
+.vm-nome { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.vm-l { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.vm-l small { color: var(--suave); margin-left: 4px; }
+.vm-nome .barra { height: 6px; }
+.vm-maior { margin: 14px 0 0; }
+.vm-par { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.erro-dlg.ok { color: var(--verde); background: #D9F2EA; border-color: var(--verde); }
+.envio-pdf { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; border: 2px dashed var(--azul); }
+.envio-ic { font-size: 30px; }
+.envio-txt { flex: 1; min-width: 200px; }
+.envio-txt .secao, .envio-txt p { margin: 0; }
+.envio-pdf .btn { cursor: pointer; }
+label.rap { cursor: pointer; }
