@@ -21,7 +21,10 @@ button { cursor: pointer; }
 /* topo */
 .topo { position: sticky; top: 0; z-index: 20; background: var(--topo-bg); backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 16px; padding-top: calc(10px + env(safe-area-inset-top)); }
 .marca { display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--tinta); font-size: 18px; white-space: nowrap; }
+.marca { position: relative; }
 .marca svg { width: 22px; height: 22px; }
+.marca .marca__gorro { display: none; position: absolute; left: -6px; top: -9px; width: 14px; height: auto; transform: rotate(-18deg); pointer-events: none; z-index: 2; }
+html[data-natal] .marca .marca__gorro { display: block; }
 .marca b { font-weight: 600; background: var(--gradiente); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .topo .dir { display: flex; align-items: center; gap: 6px; }
 .perfil { display: flex; background: var(--chip); border-radius: 999px; padding: 3px; }
