@@ -205,6 +205,11 @@ test('open finance: normaliza movimentações, sem segredo fica desligado, e cad
   const corpo = { item_id: 'item-teste-1', transacoes: [{ id: 't1', descricao: 'MERCADO SOL', valor: -89.9, data: '2026-11-21' }, { id: 't2', descricao: 'Pix recebido', valor: 120, data: '2026-11-21' }, { id: 't1', descricao: 'MERCADO SOL', valor: -89.9 }] };
   assert.strictEqual((await (await post(corpo)).json()).novas, 2, 'duplicada na mesma remessa não conta');
   assert.strictEqual((await (await post(corpo)).json()).novas, 0, 'remessa repetida não duplica');
+  // Outra conta registrou o mesmo código de banco: sem saber de quem é, nada entra.
+  const sql = (s) => execFileSync('sqlite3', [path.join(DEV, 'financas.sqlite'), s]);
+  sql("INSERT INTO conexoes (id, usuario_id, provedor, item_id, instituicao, status, criado_em) SELECT 'intrusa', 'outra-conta', provedor, item_id, instituicao, status, criado_em FROM conexoes WHERE item_id = 'item-teste-1'");
+  assert.strictEqual((await post(corpo)).status, 404, 'código repetido entre contas não pode receber movimentação');
+  sql("DELETE FROM conexoes WHERE id = 'intrusa'");
   const caps = (await chamar('capturas', null, { metodo: 'GET' })).json.capturas.filter((c) => c.origem === 'openfinance');
   assert.strictEqual(caps.length, 2);
   await chamar('capturas_resolver', { ids: caps.map((c) => c.id) });

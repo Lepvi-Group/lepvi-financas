@@ -52,10 +52,11 @@ function of_conexoes(string $dono): array
 /* Recebe as movimentações de uma conexão (aviso do agregador). */
 function of_importar(string $item_id, array $trans): int
 {
-    $s = db()->prepare('SELECT id, usuario_id, instituicao FROM conexoes WHERE item_id = ?');
+    // Meu Pluggy é pessoal e nunca chega por aqui. Código repetido entre contas: não há como saber de quem é, nada entra.
+    $s = db()->prepare("SELECT id, usuario_id, instituicao FROM conexoes WHERE item_id = ? AND provedor <> 'meupluggy' LIMIT 2");
     $s->execute([$item_id]);
-    $cx = $s->fetch();
-    return $cx ? of_importar_conexao($cx, $trans) : -1;
+    $cx = $s->fetchAll();
+    return count($cx) === 1 ? of_importar_conexao($cx[0], $trans) : -1;
 }
 /* Cada id externo entra uma única vez (mesmo depois de lançado ou descartado). */
 function of_importar_conexao(array $cx, array $trans): int
