@@ -682,3 +682,28 @@ test('sair dos outros aparelhos: conta as sessões e encerra todas menos a atual
   assert.ok(j.assinatura && Array.isArray(j.assinatura.pagamentos), 'cópia dos dados traz a assinatura');
   assert.ok(Array.isArray((await chamar('assinatura', null, { metodo: 'GET' })).json.pagamentos));
 });
+
+test('tomada de conta antecipada: o dono do e-mail ativa a conta e o login Google/Microsoft que um intruso ligou antes deixa de valer', async () => {
+  const env = { ...process.env, LEPVI_FINANCAS_DSN: 'sqlite:' + path.join(DEV, 'financas.sqlite'), LEPVI_FINANCAS_ESTADO: DEV, LEPVI_FINANCAS_CADASTRO: 'aberto' };
+  const php = (cod) => JSON.parse(execFileSync('php', ['-r', 'require "' + RAIZ + '/api/_oauth.php"; ' + cod], { env }).toString());
+  const sql = (q) => execFileSync('sqlite3', [path.join(DEV, 'financas.sqlite'), q]).toString().trim();
+  const intrusoCria = (email, sub) => php(`[$u] = oauth_criar(["p" => "microsoft", "sub" => "${sub}", "email" => "${email}", "nome" => "X", "v" => false]); echo json_encode($u["id"]);`);
+  const ligacoes = (uid) => sql(`SELECT provedor || ':' || sub FROM identidades WHERE usuario_id = '${uid}' ORDER BY 1`);
+  const pedirNovaSenha = async (email) => { sql('DELETE FROM tentativas'); assert.strictEqual((await chamar('esqueci', { email }, { semCookie: true })).status, 200); return ultimoToken('redefinir'); };
+
+  // pelo link de senha: a conta nunca foi confirmada, então a ligação antiga não é do dono
+  const u1 = intrusoCria('vitima1@example.com', 'm-intruso-1');
+  const t1 = await pedirNovaSenha('vitima1@example.com');
+  assert.strictEqual((await chamar('redefinir', { token: t1, senha: 'senha-da-dona-forte-9' }, { semCookie: true })).status, 200);
+  assert.strictEqual(ligacoes(u1), '');
+
+  // pelo Google com e-mail verificado: fica só a ligação do Google
+  const u2 = intrusoCria('vitima2@example.com', 'm-intruso-2');
+  php('echo json_encode(oauth_resolver("google", ["sub" => "g-dona", "email" => "vitima2@example.com", "email_verified" => true])["acao"]);');
+  assert.strictEqual(ligacoes(u2), 'google:g-dona');
+
+  // conta já confirmada continua com o login Google/Microsoft depois de trocar a senha
+  const t2 = await pedirNovaSenha('vitima2@example.com');
+  assert.strictEqual((await chamar('redefinir', { token: t2, senha: 'senha-da-dona-forte-10' }, { semCookie: true })).status, 200);
+  assert.strictEqual(ligacoes(u2), 'google:g-dona');
+});

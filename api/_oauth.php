@@ -86,6 +86,13 @@ function oauth_claims(string $p, array $prov, string $code, array $lembrado): ?a
     return $okIss ? $c : null;
 }
 
+/* Conta nunca confirmada: quem a criou pode não ser o dono do e-mail (tomada de conta antecipada). Quando o dono prova que o
+   e-mail é dele, nada do que existia antes continua abrindo a conta: logins Google/Microsoft, sessões e links. */
+function derrubar_acessos_nao_confirmados(string $uid): void
+{
+    foreach (['identidades', 'sessoes', 'tokens'] as $t) db()->prepare("DELETE FROM $t WHERE usuario_id = ?")->execute([$uid]);
+}
+
 /* Quem é essa pessoa no nosso sistema? Devolve: login | aceite | erro. */
 function oauth_resolver(string $p, array $c): array
 {
@@ -103,14 +110,12 @@ function oauth_resolver(string $p, array $c): array
         // Só liga a uma conta que já existe se o Google garante que o e-mail é da pessoa.
         // Na Microsoft o e-mail pode não ser verificado (risco de tomada de conta): pede para entrar com a senha.
         if (!$verificado) return ['erro' => 'conta-existente'];
-        db()->prepare('INSERT INTO identidades (provedor, sub, usuario_id, criado_em) VALUES (?,?,?,?)')->execute([$p, $sub, $u['id'], agora()]);
         if (!$u['email_verificado']) {
-            // Conta nunca confirmada: quem a criou pode não ser o dono do e-mail (tomada de conta antecipada).
-            // A senha dela deixa de valer, junto com sessões e links; o dono de verdade cria a sua depois, se quiser.
+            // A senha antiga também deixa de valer; o dono de verdade cria a sua depois, se quiser.
+            derrubar_acessos_nao_confirmados((string) $u['id']);
             db()->prepare('UPDATE usuarios SET email_verificado = 1, senha_hash = ? WHERE id = ?')->execute([gerar_hash(token_aleatorio()), $u['id']]);
-            db()->prepare('DELETE FROM sessoes WHERE usuario_id = ?')->execute([$u['id']]);
-            db()->prepare('DELETE FROM tokens WHERE usuario_id = ?')->execute([$u['id']]);
         }
+        db()->prepare('INSERT INTO identidades (provedor, sub, usuario_id, criado_em) VALUES (?,?,?,?)')->execute([$p, $sub, $u['id'], agora()]);
         $u['email_verificado'] = 1;
         return ['acao' => 'login', 'usuario' => $u];
     }

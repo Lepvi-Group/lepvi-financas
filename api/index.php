@@ -94,7 +94,7 @@ try {
             setcookie('lf_novo', '', ['expires' => 1, 'path' => '/', 'secure' => (bool) cfg()['cookie_seguro'], 'httponly' => true, 'samesite' => 'Lax']);
             if ($confirmar) {
                 $t = criar_token($novo['id'], 'verificar', 86400);
-                enviar_email($novo['email'], 'Confirme seu e-mail para ativar sua conta no Lepvi Finanças', email_html('Confirme seu e-mail', '<p style="margin:0 0 12px">Olá, ' . htmlspecialchars(explode(' ', $novo['nome'])[0]) . '!</p><p style="margin:0">Falta só confirmar que este e-mail é seu. O link vale por <b>24 horas</b>.</p>', 'Confirmar meu e-mail', $link('verificar=' . $t), 'Falta só um passo para ativar sua conta.'));
+                enviar_email($novo['email'], 'Confirme seu e-mail para ativar sua conta no Lepvi Finanças', email_html('Confirme seu e-mail', '<p style="margin:0 0 12px">Olá, ' . htmlspecialchars(explode(' ', $novo['nome'])[0]) . '!</p><p style="margin:0">Falta só confirmar que este e-mail é seu. O link vale por <b>24 horas</b>.</p><p style="margin:12px 0 0"><b>Se não foi você que acabou de pedir para entrar com a Microsoft, não confirme:</b> ignore este e-mail.</p>', 'Confirmar meu e-mail', $link('verificar=' . $t), 'Falta só um passo para ativar sua conta.'));
                 resp(['ok' => true, 'mensagem' => 'Enviamos um e-mail para você confirmar o cadastro. Abra o link e depois entre com a Microsoft.']);
             }
             db()->prepare('UPDATE usuarios SET ultimo_login = ? WHERE id = ?')->execute([agora(), $novo['id']]);
@@ -203,6 +203,8 @@ try {
             validar_senha($senha);
             $uid = consumir_token((string) ($b['token'] ?? ''), 'redefinir');
             if (!$uid) erro('Link inválido ou vencido. Peça um novo em "Esqueci minha senha".', 400);
+            $q = db()->prepare('SELECT email_verificado FROM usuarios WHERE id = ?'); $q->execute([$uid]);
+            if (!$q->fetchColumn()) derrubar_acessos_nao_confirmados($uid);
             db()->prepare('UPDATE usuarios SET senha_hash = ?, email_verificado = 1 WHERE id = ?')->execute([gerar_hash($senha), $uid]);
             db()->prepare('DELETE FROM sessoes WHERE usuario_id = ?')->execute([$uid]);
             resp(['ok' => true]);
