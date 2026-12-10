@@ -174,7 +174,7 @@ try {
             $email = mb_strtolower(trim((string) ($b['email'] ?? '')));
             $senha = (string) ($b['senha'] ?? '');
             $kE = 'login:e:' . hash('sha256', $email); $kI = 'login:i:' . ip_hash();
-            if (limite_estourou($kI, 30, 900)) { registrar_tentativa('bloq:' . ip_hash()); avisar_hub('bloqueio'); } // insistiu demais: fora por 24 h
+            if (limite_estourou($kI, 30, 900)) { db()->prepare('INSERT INTO tentativas (chave, quando) VALUES (?, ?)')->execute(['bloq:' . ip_hash(), 4102444800]); avisar_hub('bloqueio'); } // insistiu demais: bloqueio permanente
             elseif (limite_estourou($kE, 5, 900)) avisar_hub('limite');
             if (limite_estourou($kE, 5, 900) || limite_estourou($kI, 30, 900)) erro('Muitas tentativas. Espere 15 minutos e tente de novo.', 429);
             $s = db()->prepare('SELECT * FROM usuarios WHERE email = ?');
