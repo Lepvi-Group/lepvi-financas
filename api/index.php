@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 /* Lepvi Finanças: API. Uma ação por chamada: /api/?a=entrar etc. Produto separado do site e do Hub. */
+ini_set('display_errors', '0'); // produção: erro vai só para o log, nunca para a tela
+ini_set('log_errors', '1');
 require __DIR__ . '/_oauth.php';
 require __DIR__ . '/_openfinance.php';
 require __DIR__ . '/_2fa.php';
@@ -8,6 +10,19 @@ require __DIR__ . '/_assinatura.php';
 
 $acao = (string) ($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+
+// Identificador por pedido e log estruturado (uma linha JSON): sem corpo, sem cookie, sem e-mail.
+$pedido = bin2hex(random_bytes(8));
+$inicio = microtime(true);
+if (!headers_sent()) header('X-Request-Id: ' . $pedido);
+function registrar_log(string $nivel, string $evento, array $dados = []): void
+{
+    error_log(json_encode(['em' => gmdate('c'), 'app' => 'financas', 'nivel' => $nivel, 'evento' => $evento] + $dados, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+}
+register_shutdown_function(function () use ($pedido, $inicio, $acao, $metodo) {
+    $status = http_response_code() ?: 200;
+    registrar_log($status >= 400 ? 'aviso' : 'info', 'pedido', ['id' => $pedido, 'metodo' => $metodo, 'acao' => substr(preg_replace('/[^a-z0-9_]/i', '', $acao), 0, 40), 'status' => $status, 'ms' => (int) ((microtime(true) - $inicio) * 1000)]);
+});
 $link = fn(string $q) => rtrim(cfg()['site_url'], '/') . '/?' . $q;
 /* Conta ao Lepvi Hub que algo foi bloqueado (no máximo 1 vez por hora por endereço). O Hub vem buscar o evento aqui. */
 function avisar_hub(string $tipo): void
@@ -523,6 +538,6 @@ try {
     }
     erro('Ação desconhecida.', 404);
 } catch (Throwable $e) {
-    error_log('[lepvi-financas] ' . $e->getMessage() . ' em ' . $e->getFile() . ':' . $e->getLine());
+    registrar_log('erro', 'erro_no_pedido', ['id' => $pedido, 'tipo' => get_class($e), 'mensagem' => substr($e->getMessage(), 0, 300), 'onde' => basename($e->getFile()) . ':' . $e->getLine()]);
     erro('Algo deu errado do nosso lado. Tente de novo em instantes.', 500);
 }
