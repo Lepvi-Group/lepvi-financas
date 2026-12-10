@@ -16,6 +16,7 @@ function enviar_link_redefinir(string $email, string $token, callable $link): vo
 }
 
 try {
+    if (limite_estourou('bloq:' . ip_hash(), 1, 86400)) erro('Este endereço foi bloqueado por tentativas indevidas.', 403);
     if ($metodo === 'GET' && $acao === 'config') resp(['turnstile' => turnstile_config()['site_key'] ?? null, 'cadastro' => cadastro_aberto(), 'entrar_com' => array_values(array_filter(array_keys(oauth_provedores()), fn($p) => oauth_provedor($p) !== null))]);
     // Entrada com Google/Microsoft: dados da pessoa que ainda precisa aceitar a Política e os Termos
     if ($metodo === 'GET' && $acao === 'oauth_pendente') {
@@ -147,6 +148,7 @@ try {
             $email = mb_strtolower(trim((string) ($b['email'] ?? '')));
             $senha = (string) ($b['senha'] ?? '');
             $kE = 'login:e:' . hash('sha256', $email); $kI = 'login:i:' . ip_hash();
+            if (limite_estourou($kI, 30, 900)) registrar_tentativa('bloq:' . ip_hash()); // insistiu demais: fora por 24 h
             if (limite_estourou($kE, 5, 900) || limite_estourou($kI, 30, 900)) erro('Muitas tentativas. Espere 15 minutos e tente de novo.', 429);
             $s = db()->prepare('SELECT * FROM usuarios WHERE email = ?');
             $s->execute([$email]);

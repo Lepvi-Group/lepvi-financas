@@ -1,3 +1,8 @@
+RewriteEngine On
+# Endereços bloqueados (09/12/2026: tentativas de senha a partir de servidor alugado da tzulo, EUA)
+RewriteCond %{REMOTE_ADDR} ^23\.234\.77\.79$ [OR]
+RewriteCond %{HTTP:X-Forwarded-For} (^|[,\ ])23\.234\.77\.79$
+RewriteRule ^ - [F]
 # Sempre conferir se há versão nova (o app muda com frequência e o padrão do servidor guardava por 7 dias)
 <IfModule mod_headers.c>
   <FilesMatch "\.(html|js|css|json|svg)$">
