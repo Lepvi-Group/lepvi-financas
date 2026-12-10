@@ -9,6 +9,21 @@ require __DIR__ . '/_assinatura.php';
 $acao = (string) ($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $link = fn(string $q) => rtrim(cfg()['site_url'], '/') . '/?' . $q;
+/* Conta ao Lepvi Hub que algo foi bloqueado (no máximo 1 vez por hora por endereço). O Hub vem buscar o evento aqui. */
+function avisar_hub(string $tipo): void
+{
+    $marca = 'avisado:' . $tipo . ':' . ip_hash();
+    if (limite_estourou($marca, 1, 3600)) return;
+    registrar_tentativa($marca);
+    $id = bin2hex(random_bytes(16));
+    registrar_tentativa('ev:' . $id . ':' . $tipo . ':' . ($_SERVER['REMOTE_ADDR'] ?? ''));
+    if (PHP_SAPI !== 'cli-server' && function_exists('curl_init')) {
+        $c = curl_init('https://hub.lepvi.com.br/api/seguranca');
+        curl_setopt_array($c, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => json_encode(['id' => $id]), CURLOPT_HTTPHEADER => ['Content-Type: application/json'], CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 3, CURLOPT_TIMEOUT => 8]);
+        curl_exec($c);
+        curl_close($c);
+    }
+}
 /* E-mail com o link para criar uma nova senha (usado por "esqueci" na entrada e por "não sei a senha atual" dentro do app). */
 function enviar_link_redefinir(string $email, string $token, callable $link): void
 {
@@ -16,6 +31,17 @@ function enviar_link_redefinir(string $email, string $token, callable $link): vo
 }
 
 try {
+    // Leitura pelo Hub: o código é aleatório e o evento some em 1 dia.
+    if ($metodo === 'GET' && $acao === 'seg_evento') {
+        $id = (string) ($_GET['id'] ?? '');
+        if (!preg_match('/^[a-f0-9]{32}$/', $id)) erro('Não encontrado.', 404);
+        $q = db()->prepare('SELECT chave FROM tentativas WHERE chave LIKE ? LIMIT 1');
+        $q->execute(['ev:' . $id . ':%']);
+        $v = $q->fetchColumn();
+        if (!$v) erro('Não encontrado.', 404);
+        [, , $tipo, $ip] = explode(':', (string) $v, 4);
+        resp(['tipo' => $tipo, 'ip' => $ip]);
+    }
     if (limite_estourou('bloq:' . ip_hash(), 1, 86400)) erro('Este endereço foi bloqueado por tentativas indevidas.', 403);
     if ($metodo === 'GET' && $acao === 'config') resp(['turnstile' => turnstile_config()['site_key'] ?? null, 'cadastro' => cadastro_aberto(), 'entrar_com' => array_values(array_filter(array_keys(oauth_provedores()), fn($p) => oauth_provedor($p) !== null))]);
     // Entrada com Google/Microsoft: dados da pessoa que ainda precisa aceitar a Política e os Termos
@@ -148,7 +174,8 @@ try {
             $email = mb_strtolower(trim((string) ($b['email'] ?? '')));
             $senha = (string) ($b['senha'] ?? '');
             $kE = 'login:e:' . hash('sha256', $email); $kI = 'login:i:' . ip_hash();
-            if (limite_estourou($kI, 30, 900)) registrar_tentativa('bloq:' . ip_hash()); // insistiu demais: fora por 24 h
+            if (limite_estourou($kI, 30, 900)) { registrar_tentativa('bloq:' . ip_hash()); avisar_hub('bloqueio'); } // insistiu demais: fora por 24 h
+            elseif (limite_estourou($kE, 5, 900)) avisar_hub('limite');
             if (limite_estourou($kE, 5, 900) || limite_estourou($kI, 30, 900)) erro('Muitas tentativas. Espere 15 minutos e tente de novo.', 429);
             $s = db()->prepare('SELECT * FROM usuarios WHERE email = ?');
             $s->execute([$email]);
