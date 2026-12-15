@@ -8,17 +8,23 @@
   function pixel() {
     if (window.fbq) return;
     var f = window.fbq = function () { f.callMethod ? f.callMethod.apply(f, arguments) : f.queue.push(arguments); };
-    window._fbq = f; f.push = f; f.loaded = true; f.version = "2.0"; f.queue = [];
+    window._fbq = f; f.disablePushState = true; f.push = f; f.loaded = true; f.version = "2.0"; f.queue = [];
     var s = document.createElement("script"); s.async = true; s.src = "https://connect.facebook.net/en_US/fbevents.js"; document.head.appendChild(s);
     f("set", "autoConfig", false, ID); f("init", ID); f("track", "PageView");
   }
   var e = ler();
   if (e === "sim") return pixel();
   if (e === "nao") return;
-  var d = document.createElement("div");
+  function el(tag, css, texto) { var x = document.createElement(tag); if (css) x.style.cssText = css; if (texto) x.textContent = texto; return x; }
+  function botao(valor, texto, css) { var b = el("button", "border-radius:10px;padding:10px 16px;font:inherit;cursor:pointer;" + css, texto); b.type = "button"; b.setAttribute("data-c", valor); return b; }
+  var d = el("div", "position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483000;max-width:560px;margin:0 auto;background:#0D0D0F;color:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 10px 40px #0006;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font:14px/1.4 system-ui,sans-serif");
   d.setAttribute("role", "region"); d.setAttribute("aria-label", "Aviso de cookies");
-  d.style.cssText = "position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483000;max-width:560px;margin:0 auto;background:#0D0D0F;color:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 10px 40px #0006;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font:14px/1.4 system-ui,sans-serif";
-  d.innerHTML = '<p style="margin:0;flex:1 1 240px">Usamos o Pixel da Meta para medir e mostrar anúncios da Lepvi. Só liga se você aceitar. Veja a <a href="https://lepvi.com.br/privacidade" target="_blank" rel="noopener" style="color:#9DB0FF">política de privacidade</a>.</p><div style="display:flex;gap:8px"><button type="button" data-c="nao" style="background:transparent;color:#fff;border:1px solid #ffffff66;border-radius:10px;padding:10px 16px;font:inherit;cursor:pointer">Recusar</button><button type="button" data-c="sim" style="background:#2D4BFF;color:#fff;border:0;border-radius:10px;padding:10px 16px;font:inherit;cursor:pointer">Aceitar</button></div>';
+  var t = el("p", "margin:0;flex:1 1 240px", "Usamos o Pixel da Meta para medir e mostrar anúncios da Lepvi. Só liga se você aceitar. Veja a ");
+  var a = el("a", "color:#9DB0FF", "política de privacidade"); a.href = "https://lepvi.com.br/privacidade"; a.target = "_blank"; a.rel = "noopener";
+  t.appendChild(a); t.appendChild(document.createTextNode("."));
+  var bs = el("div", "display:flex;gap:8px");
+  bs.appendChild(botao("nao", "Recusar", "background:transparent;color:#fff;border:1px solid #ffffff66")); bs.appendChild(botao("sim", "Aceitar", "background:#2D4BFF;color:#fff;border:0"));
+  d.appendChild(t); d.appendChild(bs);
   d.addEventListener("click", function (ev) {
     var b = ev.target.closest("[data-c]"); if (!b) return;
     gravar(b.getAttribute("data-c")); d.remove(); if (b.getAttribute("data-c") === "sim") pixel();
