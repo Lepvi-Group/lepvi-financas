@@ -138,6 +138,9 @@ function pluggy_ignorar(string $desc): bool { return (bool) preg_match('/pagamen
 function pluggy_sincronizar_conexao(array $cx, string $chave): int
 {
     $contas = pluggy_contas($chave, (string) $cx['item_id']);
+    // quando o BANCO atualizou de verdade (não quando lemos): o item do Pluggy pode estar parado há dias e devolver saldo velho
+    [$stItem, $item] = pluggy_http('GET', '/items/' . rawurlencode((string) $cx['item_id']), null, $chave);
+    $doBanco = $stItem === 200 && !empty($item['lastUpdatedAt']) ? (strtotime((string) $item['lastUpdatedAt']) ?: null) : null;
     $de = date('Y-m-d', ($cx['ultima_sync'] !== null ? (int) $cx['ultima_sync'] - 4 * 86400 : agora() - 30 * 86400));
     $lista = []; $saldo = null;
     foreach (array_slice($contas, 0, 10) as $conta) {
@@ -161,7 +164,7 @@ function pluggy_sincronizar_conexao(array $cx, string $chave): int
             $url = !empty($j['next']) ? '/v2/transactions' . $j['next'] : null;
         }
     }
-    if ($saldo !== null) db()->prepare('UPDATE conexoes SET saldo = ?, saldo_em = ? WHERE id = ?')->execute([round($saldo, 2), agora(), $cx['id']]);
+    if ($saldo !== null) db()->prepare('UPDATE conexoes SET saldo = ?, saldo_em = ? WHERE id = ?')->execute([round($saldo, 2), $doBanco ?? agora(), $cx['id']]);
     return of_importar_conexao($cx, $lista);
 }
 

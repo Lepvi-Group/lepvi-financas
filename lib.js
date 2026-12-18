@@ -157,6 +157,7 @@
     }
     comSaldo.forEach((cx) => {
       const conta = contas.find((c) => c.ofConexao === cx.id); if (!conta) return;
+      if (conta.saldoManual > (cx.saldo_em || 0)) return; /* a pessoa corrigiu o saldo depois da última atualização do banco: vale o dela até o banco mandar um mais novo */
       if (arred(saldoConta(dados.lancs || [], conta) - cx.saldo) !== 0) { conta.saldoInicial = acertarSaldoInicial(dados.lancs || [], conta, cx.saldo); mudou++; }
     });
     return mudou;
