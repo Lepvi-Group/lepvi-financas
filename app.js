@@ -764,6 +764,7 @@
     <button type="button" class="pergunte" data-acao="assistente"><span aria-hidden="true">💬</span><span><b>Pergunte ao assistente</b><small>“Quanto gastei este mês?” “Quanto entrou de PIX?”</small></span><span aria-hidden="true">›</span></button>
     <div class="contas" aria-label="Seus bancos e carteiras">${d.contas.map((c) => `<button class="conta" type="button" data-acao="editar-conta" data-id="${c.id}">${seloBanco(c.nome, c.cor, 'med')}<span class="mut">${esc(c.nome)}</span><b class="num">${m(F.saldoConta(d.lancs, c))}</b></button>`).join('')}<button class="conta nova" type="button" data-acao="nova-conta">+ Banco ou carteira</button></div>
     <div class="rapidas" role="group" aria-label="Ações rápidas">${[['rap-despesa', ICO.despesa, 'Despesa'], ['rap-receita', ICO.receita, 'Receita']].map(([a, i, t]) => `<button type="button" class="rap" data-acao="${a}"><span aria-hidden="true">${i}</span><b>${t}</b></button>`).join('')}<label class="rap"><span aria-hidden="true">${ICO.fatura}</span><b>Enviar fatura</b><input id="arq" type="file" accept=".pdf,.ofx,.csv" hidden></label></div>
+    ${(() => { const dv = F.dividas(d.lancs, d.cartoes); return dv.grupos.length ? `<section class="card" data-bloco="dividas"><div class="sec-h"><h2 class="secao">Quanto devo em parcelas</h2><button class="link" type="button" data-acao="ir-devo">Ver tudo</button></div><b class="num devo-total">${m(dv.total)}</b><ul class="lista devo-tipos">${dv.grupos.map((g) => `<li class="vm-par"><span>${IC_DIVIDA[g.tipo]} ${g.titulo}</span><b class="num">${m(g.total)}</b></li>`).join('')}</ul></section>` : ''; })()}
     ${(() => { const bs = bancosConectados(); if (!bs.length) return ''; return `<section data-bloco="bancos"><div class="sec-h"><h2 class="grupo">Meus bancos</h2></div><div class="bancos-linha">${bs.map((b) => `<button type="button" class="banco-card" data-acao="ver-extrato" data-id="${esc(b.id)}">${seloBanco(b.nome, '', 'med')}<span><b>${esc(b.nome)}</b><small>Saldo</small><strong class="num">${b.cx.saldo != null ? m(b.cx.saldo) : b.conta ? m(F.saldoConta(d.lancs, b.conta)) : '—'}</strong></span></button>`).join('')}</div><button class="btn sec extrato-bt" type="button" data-acao="ver-extrato" data-id="todos">📄 Ver extrato dos bancos</button></section>`; })()}
 
     ${guia}
@@ -870,9 +871,19 @@
     const chipsOrd = `<div class="chips" role="group" aria-label="Ordenar">${[['data', 'Por data'], ['valor', 'Maior valor'], ['nome', 'A–Z']].map(([v, t]) => `<button type="button" data-acao="recordem" data-v="${v}" aria-pressed="${(V.record || 'data') === v}">${t}</button>`).join('')}</div>`;
     return `<p class="mut">Contas que se repetem. Para ver o que vence em cada mês, use a aba <b>A pagar</b>. Ao encerrar, só os meses ainda não pagos são removidos.</p>${temFixas ? '<p><button class="btn sec mini" type="button" data-acao="mover-acabar">Mover contas para "Vão acabar"</button></p>' : ''}<input class="busca" id="busca-rec" type="search" placeholder="Buscar conta" value="${esc(V.recq || '')}" aria-label="Buscar conta que se repete">${chipsRec}${chipsOrd}<div id="lista-series">${corpoSeries()}</div>`;
   }
+  const IC_DIVIDA = { cartao: '💳', emprestimo: '🏦', financiamento: '🏠', acordo: '🧾', outros: '🛍️' };
+  function telaDevo() {
+    const d = D(); const r = F.dividas(d.lancs, d.cartoes);
+    if (!r.grupos.length) return '<div class="card vazio"><span class="emoji">🎉</span><p>Você não tem nada parcelado em aberto. Contas fixas e assinaturas não entram aqui.</p></div>';
+    const linha = (x) => `<li class="devo-item"><div class="vm-par"><b>${esc(x.nome)}</b><b class="num">${m(x.total)}</b></div><small class="mut">${x.cartao ? esc(x.cartao) + ' · ' : ''}${x.faltam === 1 ? 'falta 1 parcela' : `faltam ${x.faltam} parcelas`} de ${m(x.parcela)} · termina em ${esc(MES_ANO(x.fim))}</small>${x.atrasadas ? `<span class="selo atraso">${x.atrasadas === 1 ? '1 parcela atrasada' : `${x.atrasadas} parcelas atrasadas`}</span>` : ''}<span class="devo-bt"><button class="link" type="button" data-acao="editar" data-id="${x.id}">Editar</button>${x.tipo === 'cartao' ? '' : `<button class="link" type="button" data-acao="quitar-serie" data-id="${esc(x.serie)}">Quitar tudo</button>`}</span></li>`;
+    return `<section class="card mes-resumo"><span class="mut">Quanto você ainda deve em parcelas</span><b class="num">${m(r.total)}</b><span class="mut">Cerca de <b class="num">${m(r.porMes)}</b> por mês · a última termina em ${esc(MES_ANO(r.fim))}</span><ul class="lista devo-tipos">${r.grupos.map((g) => `<li class="vm-par"><span>${IC_DIVIDA[g.tipo]} ${g.titulo}</span><b class="num">${m(g.total)}</b></li>`).join('')}</ul></section>
+      <p class="mut">Só o que tem fim: contas fixas e assinaturas não entram.</p>
+      ${r.grupos.map((g) => `<section class="card"><h2 class="secao" style="margin-top:0">${IC_DIVIDA[g.tipo]} ${g.titulo}</h2><p class="mut">Faltam <b class="num">${m(g.total)}</b> · ${m(g.porMes)} por mês</p><ul class="lista">${g.itens.map(linha).join('')}</ul></section>`).join('')}`;
+  }
   function telaLancs() {
     const d = D();
-    const abas = `<div class="abas" role="group"><button type="button" data-acao="sub" data-v="todos" aria-pressed="${V.sub === 'todos'}">Lançamentos</button><button type="button" data-acao="sub" data-v="apagar" aria-pressed="${V.sub === 'apagar'}">A pagar</button><button type="button" data-acao="sub" data-v="series" aria-pressed="${V.sub === 'series'}">Recorrentes</button></div>`;
+    const abas = `<div class="abas" role="group"><button type="button" data-acao="sub" data-v="todos" aria-pressed="${V.sub === 'todos'}">Lançamentos</button><button type="button" data-acao="sub" data-v="apagar" aria-pressed="${V.sub === 'apagar'}">A pagar</button><button type="button" data-acao="sub" data-v="series" aria-pressed="${V.sub === 'series'}">Recorrentes</button><button type="button" data-acao="sub" data-v="devo" aria-pressed="${V.sub === 'devo'}">Dívidas</button></div>`;
+    if (V.sub === 'devo') return `<div class="tit"><h1>Lançamentos</h1></div>${abas}${telaDevo()}`;
     if (V.sub === 'series') return `<div class="tit"><h1>Lançamentos</h1></div>${abas}${listaSeries()}`;
     if (V.sub === 'apagar') {
       const c = F.contasDoMes(d.lancs, d.cartoes, V.mes); const hojeMes = F.mesDe(F.hojeISO());
@@ -1960,7 +1971,7 @@
   }
 
   function formPersonalizar() {
-    const blocos = [['alertas', 'Fique de olho (avisos)'], ['diario', 'Quanto posso gastar por dia'], ['pagar', 'Vencimentos'], ['orcamento', 'Atenção no orçamento'], ['categorias', 'Despesas por categoria'], ['cartoes', 'Cartões'],  ['ferramentas', 'Ferramentas (atalhos)'], ['bancos', 'Meus bancos (Open Finance)']];
+    const blocos = [['alertas', 'Fique de olho (avisos)'], ['diario', 'Quanto posso gastar por dia'], ['dividas', 'Quanto devo em parcelas'], ['pagar', 'Vencimentos'], ['orcamento', 'Atenção no orçamento'], ['categorias', 'Despesas por categoria'], ['cartoes', 'Cartões'],  ['ferramentas', 'Ferramentas (atalhos)'], ['bancos', 'Meus bancos (Open Finance)']];
     S.inicio = S.inicio || {};
     abrir('Personalizar tela inicial', `<p class="mut">Escolha o que você quer ver no Início. O saldo e o resumo do mês sempre aparecem.</p>${blocos.map(([k, t]) => troca('b-' + k, t, S.inicio[k] !== false)).join('')}`, null, (f) => {
       f.addEventListener('change', () => { blocos.forEach(([k]) => { S.inicio[k] = f['b-' + k].checked; }); salvar(); render(); });
@@ -2455,6 +2466,7 @@
       'editar-obj': () => formObj(d.objetivos.find((o) => o.id === id)),
       aporte: () => formAporte(d.objetivos.find((o) => o.id === id)),
       'ir-pagar': () => { V.sub = 'apagar'; ir('lancs'); },
+      'ir-devo': () => { V.sub = 'devo'; ir('lancs'); },
       'ir-lancs': () => { V.sub = 'todos'; ir('lancs'); },
       'ir-cartoes': () => ir('cartoes'),
       'ver-fatura': () => { const [cid, fm] = id.split('|'); V.cartao = cid; V.fmes = fm; ir('cartoes'); },

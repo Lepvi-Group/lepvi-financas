@@ -1139,3 +1139,14 @@ html[data-esquema="escuro"]:not([data-contraste="alto"]) .selo.auto { background
   .item.lanc > .visto, .item.lanc > .mais-lanc { grid-column: 2; justify-self: end; }
   .serie-bt { flex-wrap: wrap; }
 }
+
+.devo-total { display: block; font-size: 28px; font-weight: 600; margin-bottom: 4px; }
+.devo-tipos li { padding: 6px 0; }
+.devo-item { display: grid; gap: 4px; padding: 12px 0; }
+.devo-item .vm-par > b:first-child { min-width: 0; overflow-wrap: anywhere; }
+.devo-item .vm-par > .num, .devo-tipos .num { flex: none; white-space: nowrap; }
+[data-bloco="dividas"] .sec-h .link { flex: none; white-space: nowrap; }
+.devo-item .selo { justify-self: start; }
+.devo-bt { display: flex; gap: 16px; }
+
+@media (max-width: 420px) { .abas { gap: 2px; } .abas button { padding: 9px 4px; font-size: 13px; } }

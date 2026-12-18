@@ -808,13 +808,42 @@
     return l;
   }
 
+  /* Quanto ainda falta pagar de tudo que é parcelado (acaba um dia), separado por tipo. Conta fixa e assinatura ficam fora. */
+  const TIPOS_DIVIDA = [
+    ['emprestimo', 'Empréstimos', /emprest|consignad|credito pessoal|cheque especial/],
+    ['financiamento', 'Financiamentos e consórcios', /financ|consorcio/],
+    ['acordo', 'Acordos, impostos e dívidas', /acordo|renegoci|divida|parcelamento|iptu|ipva|imposto|multa/],
+    ['outros', 'Outras compras parceladas', /./],
+  ];
+  function dividas(lancs, cartoes, hoje = hojeISO()) {
+    const series = {};
+    lancs.filter((l) => l.modoSerie === 'parcelado' && l.serie && l.tipo === 'despesa' && !l.pago && !l.ignorar).forEach((l) => { (series[l.serie] = series[l.serie] || []).push(l); });
+    const itens = Object.entries(series).map(([serie, ls]) => {
+      ls.sort((a, b) => a.data.localeCompare(b.data));
+      const prox = ls[0]; const nome = String(prox.desc).replace(/ \(\d+\/\d+\)$/, '');
+      const cartao = ehCartao(prox) && (cartoes || []).find((c) => c.id === idCartao(prox));
+      const texto = normalizar(`${nome} ${prox.categoria || ''}`);
+      return { serie, nome, id: prox.id, categoria: prox.categoria,
+        tipo: ehCartao(prox) ? 'cartao' : TIPOS_DIVIDA.find((t) => t[2].test(texto))[0],
+        cartao: cartao ? cartao.nome : '', parcela: prox.valor, faltam: ls.length,
+        total: arred(ls.reduce((t, l) => t + l.valor, 0)),
+        fim: dataVista(ls[ls.length - 1], cartoes), atrasadas: ls.filter((l) => dataVista(l, cartoes) < hoje).length };
+    });
+    const soma = (arr, k) => arred(arr.reduce((t, x) => t + x[k], 0));
+    const grupos = [['cartao', 'Cartão de crédito'], ...TIPOS_DIVIDA].map(([tipo, titulo]) => {
+      const doTipo = itens.filter((x) => x.tipo === tipo).sort((a, b) => b.total - a.total);
+      return { tipo, titulo, itens: doTipo, total: soma(doTipo, 'total'), porMes: soma(doTipo, 'parcela') };
+    }).filter((g) => g.itens.length);
+    return { grupos, total: soma(grupos, 'total'), porMes: soma(grupos, 'porMes'), fim: itens.reduce((f, x) => (x.fim > f ? x.fim : f), '') };
+  }
+
   /* mês em que o lançamento pesa no bolso: compra no cartão conta no vencimento da fatura */
   function dataVista(l, cartoes) {
     const c = ehCartao(l) && l.tipo === 'despesa' && (cartoes || []).find((x) => x.id === idCartao(l));
     return c ? faturaDe(c, l.data).vencimento : l.data;
   }
 
-  const api = { doExtrato, dataVista, disponivel, restaurarParcela, iconeDoNome, parcelaDaDescricao, conciliar, lerFaturaPDF, juntarLinhasApp, tipoDoArquivo, corSegura, iconeSeguro, responder, bancoVisual, BANCOS, vincularSaldoBanco, ritmoOrcamento, decimoTerceiro, ferias, desempenho, acertarSaldoInicial, saldoAteDia, interpretarTexto, projecaoSaldo, gastosAnormais, reservaEmergencia, simularDividas, aReceber, dreMes, limiteMei, juntarDados, sobraPorDia, assinaturas, jurosCompostos, desafio52, contasDoMes, dividir, saldosDivisao, metaObjetivo, CATEGORIAS, catInfo, fluxoMes, sugerirCategoria, comparativo, maioresGastos, resumoPorTag, evolucao, orcamentoMes, arred, brl, mesDe, somaMes, hojeISO, faturaDe, resumoMes, faturas, aPagar, limiteUsado, saldoConta, lerOFX, lerCSV, textoArquivo, numeroBR, ehCartao, idCartao };
+  const api = { dividas, doExtrato, dataVista, disponivel, restaurarParcela, iconeDoNome, parcelaDaDescricao, conciliar, lerFaturaPDF, juntarLinhasApp, tipoDoArquivo, corSegura, iconeSeguro, responder, bancoVisual, BANCOS, vincularSaldoBanco, ritmoOrcamento, decimoTerceiro, ferias, desempenho, acertarSaldoInicial, saldoAteDia, interpretarTexto, projecaoSaldo, gastosAnormais, reservaEmergencia, simularDividas, aReceber, dreMes, limiteMei, juntarDados, sobraPorDia, assinaturas, jurosCompostos, desafio52, contasDoMes, dividir, saldosDivisao, metaObjetivo, CATEGORIAS, catInfo, fluxoMes, sugerirCategoria, comparativo, maioresGastos, resumoPorTag, evolucao, orcamentoMes, arred, brl, mesDe, somaMes, hojeISO, faturaDe, resumoMes, faturas, aPagar, limiteUsado, saldoConta, lerOFX, lerCSV, textoArquivo, numeroBR, ehCartao, idCartao };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Fin = api;
 })(typeof window !== 'undefined' ? window : globalThis);

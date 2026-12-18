@@ -418,3 +418,19 @@ test('compra no cartão aparece no mês em que a fatura vence', () => {
   assert.strictEqual(F.dataVista({ conta: 'c:b', tipo: 'despesa', data: '2026-12-23' }, c), '2027-01-10');
   assert.strictEqual(F.dataVista({ conta: 'x', tipo: 'despesa', data: '2026-12-23' }, c), '2026-12-23');
 });
+
+test('dividas: soma só o parcelado em aberto e separa por tipo', () => {
+  const F = require('../lib.js');
+  const cartoes = [{ id: 'c1', nome: 'Mercado Pago', fechamento: 1, vencimento: 10 }];
+  const p = (serie, desc, valor, data, extra = {}) => ({ id: serie + data, serie, desc, valor, data, tipo: 'despesa', modoSerie: 'parcelado', conta: 'carteira', categoria: 'Outros', pago: false, ...extra });
+  const r = F.dividas([
+    p('a', 'Empréstimo banco (1/2)', 100, '2026-11-10', { pago: true }), p('a', 'Empréstimo banco (2/2)', 100, '2026-12-10'),
+    p('b', 'Geladeira (1/2)', 50, '2026-12-05', { conta: 'c:c1' }), p('b', 'Geladeira (2/2)', 50, '2027-01-05', { conta: 'c:c1' }),
+    p('c', 'Sofá (1/1)', 30, '2027-02-01'),
+    { id: 'x', serie: 'x', desc: 'Internet', valor: 99, data: '2026-12-20', tipo: 'despesa', modoSerie: 'fixo', conta: 'carteira', pago: false },
+  ], cartoes, '2026-12-18');
+  assert.deepStrictEqual(r.grupos.map((g) => [g.tipo, g.total, g.porMes]), [['cartao', 100, 50], ['emprestimo', 100, 100], ['outros', 30, 30]]);
+  assert.strictEqual(r.total, 230);
+  assert.strictEqual(r.grupos[0].itens[0].cartao, 'Mercado Pago');
+  assert.strictEqual(r.grupos[1].itens[0].atrasadas, 1);
+});
