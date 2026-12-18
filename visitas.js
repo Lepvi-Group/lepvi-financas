@@ -71,6 +71,25 @@
     if (t) { contar(); enviar("c", t); }
   }, true);
   if (!sub) document.addEventListener("submit", function (ev) { if (ev.target && ev.target.id === "form-orcamento") enviar("p", "contato"); }, true);
+  // Erros do navegador: só a mensagem curta (nunca o conteúdo da tela), no máximo 5 por página.
+  var erros = 0;
+  function erro(m) { if (erros >= 5) return; erros++; enviar("x", String(m || "erro").replace(/\s+/g, " ").slice(0, 80)); }
+  addEventListener("error", function (e) { erro(e && e.message); });
+  addEventListener("unhandledrejection", function (e) { var r = e && e.reason; erro(r && r.message ? r.message : r); });
+  // Funções usadas: botões com data-funcao, data-tela ou data-acao (nomes fixos, nunca o texto da tela) e troca de tela nos apps.
+  window.lepviFuncao = function (nome) { var n = String(nome || ""); if (/^[\w:.-]{1,50}$/.test(n)) enviar("f", n); };
+  document.addEventListener("click", function (ev) {
+    var el = ev.target.closest && ev.target.closest("[data-funcao],[data-tela],[data-acao]");
+    if (!el) return;
+    var v = el.getAttribute("data-funcao") || (el.getAttribute("data-tela") ? "tela:" + el.getAttribute("data-tela") : "acao:" + el.getAttribute("data-acao"));
+    window.lepviFuncao(v);
+  }, true);
+  if (sub && history.pushState) {
+    var tela = function () { enviar("f", ("tela:" + location.pathname.replace(/\/(\d+|[0-9a-f]{8}-[0-9a-f-]{27,}|[0-9a-f]{16,})(?=\/|$)/gi, "/:id")).slice(0, 50)); };
+    var ps = history.pushState;
+    history.pushState = function () { var r = ps.apply(this, arguments); setTimeout(tela, 0); return r; };
+    addEventListener("popstate", function () { setTimeout(tela, 0); });
+  }
   var f = window.fetch;
   if (f && !sub) window.fetch = function (u, o) {
     var p = f.apply(this, arguments);
