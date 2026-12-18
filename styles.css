@@ -83,7 +83,7 @@ main > * { min-width: 0; }
 .lista > li:first-child .item { border-top: 0; }
 .ic { flex: none; width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; font-size: 20px; }
 .item .txt { flex: 1; min-width: 0; }
-.item .txt strong { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item .txt strong { display: block; font-weight: 500; overflow-wrap: anywhere; }
 .item .txt span { color: var(--suave); font-size: 14px; }
 .item .val { font-weight: 600; white-space: nowrap; text-align: right; }
 .item .val small { display: block; font-weight: 400; color: var(--suave); font-size: 14px; }
@@ -1128,3 +1128,14 @@ html[data-esquema="escuro"]:not([data-contraste="alto"]) .selo.auto { background
 .escolha-serie { display: flex; align-items: center; gap: 14px; cursor: pointer; }
 .escolha-serie input[type=checkbox] { width: 26px; height: 26px; min-height: 0; flex: none; padding: 0; margin: 0; accent-color: var(--azul, #2D4BFF); }
 .escolha-serie .l-t { flex: 1; min-width: 0; }
+
+/* celular: o nome aparece inteiro e o valor vai para baixo do texto; marcar e "⋯" ficam empilhados à direita */
+.item .selo { border-radius: 10px; }
+@media (max-width: 640px) {
+  .item.lanc { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 8px 10px; }
+  .item.lanc > button.item { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-column: 1; grid-row: 1 / span 2; gap: 4px 12px; align-content: center; }
+  .item.lanc > button.item .ic { grid-row: 1 / span 2; align-self: start; }
+  .item.lanc > button.item .val { grid-column: 2; text-align: left; font-size: 17px; }
+  .item.lanc > .visto, .item.lanc > .mais-lanc { grid-column: 2; justify-self: end; }
+  .serie-bt { flex-wrap: wrap; }
+}

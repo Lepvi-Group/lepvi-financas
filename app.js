@@ -680,7 +680,7 @@
     const titulo = l.desc ? (parc ? l.desc.replace(/ \(\d+\/\d+\)$/, '') : l.desc) : (transf ? 'Transferência' : l.categoria);
     const visto = cartao ? '' : `<button class="visto ${l.pago ? 'on' : ''}" type="button" data-acao="alternar" data-id="${l.id}" aria-label="Pago ou recebido: ${esc(l.desc || l.categoria)}" aria-pressed="${!!l.pago}">${l.pago ? '✓' : ''}</button>`;
     if (V.sel && !transf) { const on = V.sel.has(l.id); return `<li><button class="item marcar" type="button" data-acao="marcar" data-id="${l.id}" aria-pressed="${on}"><span class="caixa" aria-hidden="true">✓</span><span class="ic" style="background:${info.cor}22">${info.icone}</span><span class="txt"><strong>${esc(titulo)}</strong><span class="item-data">📅 ${dia}${etiqueta}</span><span>${sub}</span></span><span class="val num ${cor}">${sinal}${m(Math.abs(l.valor))}</span></button></li>`; }
-    return `<li><div class="item"><button class="item" style="border:0;padding:0;flex:1;min-width:0" type="button" data-acao="editar" data-id="${l.id}"><span class="ic" style="background:${info.cor}22">${info.icone}</span><span class="txt"><strong>${esc(titulo)}</strong><span class="item-data">📅 ${dia}${etiqueta}</span><span>${sub}${!l.pago && !cartao ? (l.auto ? ' · <span class="selo auto">Desconta sozinho</span>' : ' · <span class="selo hoje">Pendente</span>') : ''}${l.auto && l.pago ? ' · <span class="selo auto">Descontado sozinho</span>' : ''}</span></span><span class="val num ${cor}">${sinal}${m(Math.abs(l.valor))}</span></button>${visto}<button class="mais-lanc" type="button" data-acao="menu-lanc" data-id="${l.id}" aria-label="Editar ou excluir: ${esc(l.desc || l.categoria)}" title="Editar ou excluir">⋯</button></div></li>`;
+    return `<li><div class="item lanc"><button class="item" style="border:0;padding:0;flex:1;min-width:0" type="button" data-acao="editar" data-id="${l.id}"><span class="ic" style="background:${info.cor}22">${info.icone}</span><span class="txt"><strong>${esc(titulo)}</strong><span class="item-data">📅 ${dia}${etiqueta}</span><span>${sub}${!l.pago && !cartao ? (l.auto ? ' · <span class="selo auto">Desconta sozinho</span>' : ' · <span class="selo hoje">Pendente</span>') : ''}${l.auto && l.pago ? ' · <span class="selo auto">Descontado sozinho</span>' : ''}</span></span><span class="val num ${cor}">${sinal}${m(Math.abs(l.valor))}</span></button>${visto}<button class="mais-lanc" type="button" data-acao="menu-lanc" data-id="${l.id}" aria-label="Editar ou excluir: ${esc(l.desc || l.categoria)}" title="Editar ou excluir">⋯</button></div></li>`;
   }
   const txtSel = () => `${V.sel.size} ${V.sel.size === 1 ? 'selecionado' : 'selecionados'}`;
   const barraSel = () => (V.sel
@@ -827,12 +827,16 @@
     const blocoFat = (arr, item) => arr.map((i) => [i.vencimento, `<div class="dia"><span class="dia-nome">${esc(DIA_LONGO(i.vencimento))}</span><span class="num">${m(-i.valor)}</span></div><div class="card" style="padding:4px 14px"><ul class="lista">${item(i)}</ul></div>`]);
     const feitosHtml = () => blocoDiasArr(feitos, ord).concat(blocoFat(fatsPagas, itemPago)).sort((x, y) => (ord ? x[0].localeCompare(y[0]) : y[0].localeCompare(x[0]))).map((e) => e[1]).join('');
     const topo = q ? `<p class="mut busca-res" role="status">${l.length + fatsMes.length} ${l.length + fatsMes.length === 1 ? 'resultado' : 'resultados'} para "${esc(V.q.trim())}" em ${esc(NOME_MES(V.mes))}</p>` : '';
-    if (!pend.length && !fats.length) return topo + feitosHtml();
+    const soma = (arr) => F.arred(arr.reduce((t, x) => t + (x.ignorar ? 0 : x.valor), 0));
+    const gasto = (arr) => soma(arr.filter((x) => x.tipo === 'despesa'));
+    const pago = F.arred(gasto(feitos) + soma(fatsPagas)); const falta = F.arred(gasto(pend) + soma(fats)); const tudo = F.arred(pago + falta);
+    const resumo = q || !tudo ? '' : `<section class="card mes-resumo"><span class="kpi-t">Despesas de ${esc(NOME_MES(V.mes))}</span><b class="num">${m(tudo)}</b><div class="barra ok" role="img" aria-label="${Math.round((pago / tudo) * 100)}% pago"><i style="width:${Math.round((pago / tudo) * 100)}%"></i></div><div class="mes-duas"><span>✅ Já paguei<b class="num pos">${m(pago)}</b></span><span>⏳ Falta pagar<b class="num ${falta > 0 ? 'neg' : 'pos'}">${m(falta)}</b></span></div></section>`;
+    if (!pend.length && !fats.length) return topo + resumo + feitosHtml();
     const total = (arr, extra = 0) => F.arred(arr.filter((x) => x.tipo !== 'transf').reduce((t, x) => t + (x.tipo === 'receita' ? x.valor : -x.valor), 0) - extra);
     const faixa = (cls, ic, tit, sub, arr, extra = [], soma = 0) => `<div class="faixa ${cls}"><span class="faixa-ic" aria-hidden="true">${ic}</span><div><h2>${tit}</h2><small>${arr.length + extra.length} ${arr.length + extra.length === 1 ? 'lançamento' : 'lançamentos'}${sub}</small></div><b class="num">${m(total(arr, soma))}</b></div>`;
     const blocosFat = blocoFat(fats, itemPagar);
     const pendHtml = blocoDiasArr(pend, true).concat(blocosFat).sort((x, y) => x[0].localeCompare(y[0])).map((e) => e[1]).join('');
-    return `<section class="bloco-pend">${faixa('pend', '⏳', (pend.some((x) => x.tipo === 'receita') ? 'Falta pagar ou receber' : 'Falta pagar'), ' · o que vence primeiro vem primeiro', pend, fats, fats.reduce((s, i) => s + i.valor, 0))}${pendHtml}</section>${feitos.length || fatsPagas.length ? `<section class="bloco-feito">${faixa('feito', '✅', (feitos.some((x) => x.tipo === 'receita') ? 'Já pagos e recebidos' : 'Já paguei'), '', feitos, fatsPagas, fatsPagas.reduce((x, i) => x + i.valor, 0))}${feitosHtml()}</section>` : ''}`;
+    return `${topo}${resumo}<section class="bloco-pend">${faixa('pend', '⏳', (pend.some((x) => x.tipo === 'receita') ? 'Falta pagar ou receber' : 'Falta pagar'), ' · o que vence primeiro vem primeiro', pend, fats, fats.reduce((s, i) => s + i.valor, 0))}${pendHtml}</section>${feitos.length || fatsPagas.length ? `<section class="bloco-feito">${faixa('feito', '✅', (feitos.some((x) => x.tipo === 'receita') ? 'Já pagos e recebidos' : 'Já paguei'), '', feitos, fatsPagas, fatsPagas.reduce((x, i) => x + i.valor, 0))}${feitosHtml()}</section>` : ''}`;
   }
   let corpoSeriesAtual = null;
   const semAc = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -841,14 +845,14 @@
     d.lancs.filter((l) => l.serie).forEach((l) => { (mapa[l.serie] = mapa[l.serie] || []).push(l); });
     const series = Object.values(mapa).map((itens) => {
       itens.sort((a, b) => a.data.localeCompare(b.data));
-      const futuros = itens.filter((l) => l.data >= hoje); const prox = futuros[0] || itens[itens.length - 1];
+      const futuros = itens.filter((l) => l.data >= hoje && !l.pago); const prox = futuros[0] || itens[itens.length - 1];
       return { itens, futuros, prox, base: String(prox.desc).replace(/ \(\d+\/\d+\)$/, '') };
     }).sort((a, b) => a.prox.data.localeCompare(b.prox.data));
     if (!series.length) return '<div class="card vazio"><span class="emoji">🔁</span><p>Aqui aparecem as contas que se repetem, como aluguel, internet e assinaturas. Ao lançar, abra "Mais opções" e escolha "Fixo todo mês" ou "Parcelado".</p><button class="btn" type="button" data-acao="novo">Novo lançamento</button></div>';
     const linha = (x) => {
       const info = catInfo(x.prox.categoria, x.prox.tipo); const parc = x.prox.modoSerie === 'parcelado'; const fim = !x.futuros.length;
       const quando = fim ? 'Terminou' : parc ? `Faltam <b>${x.futuros.length}</b> ${x.futuros.length === 1 ? 'parcela' : 'parcelas'} · próxima em <b>${DATA_CURTA(x.prox.data)}</b> · termina em ${esc(MES_ANO(x.itens[x.itens.length - 1].data))}` : `Próxima em <b>${DATA_CURTA(x.prox.data)}</b> · lançada até <b>${esc(MES_ANO(x.itens[x.itens.length - 1].data))}</b> (${x.futuros.length} ${x.futuros.length === 1 ? 'mês' : 'meses'})`;
-      return `<div class="linha serie-lin${fim ? ' acabou' : ''}"><span class="l-ic" style="background:${info.cor}22">${F.iconeDoNome(x.base, info.icone)}</span><span class="l-t"><span class="serie-topo"><b>${esc(x.base)}</b><span class="num serie-val">${m(x.prox.valor)}</span></span><small class="serie-tipo">${parc ? 'Compra parcelada' : 'Conta fixa · ' + ROT_FREQ[x.prox.freq || 'mes']}${x.prox.auto ? ' · <span class="selo auto">Desconta sozinho</span>' : ''}</small><small class="serie-fim">${quando}</small>${parc ? progressoSerie(x.itens, hoje) : ''}</span><span class="serie-bt"><button class="btn mini sec" type="button" data-acao="editar" data-id="${x.prox.id}">Editar</button>${fim ? '' : `<button class="link" type="button" data-acao="encerrar-serie" data-id="${x.prox.serie}">Encerrar</button>`}<button class="link perigo" type="button" data-acao="excluir-serie" data-id="${x.prox.serie}">Excluir</button></span></div>`;
+      return `<div class="linha serie-lin${fim ? ' acabou' : ''}"><span class="l-ic" style="background:${info.cor}22">${F.iconeDoNome(x.base, info.icone)}</span><span class="l-t"><span class="serie-topo"><b>${esc(x.base)}</b><span class="num serie-val">${m(x.prox.valor)}</span></span><small class="serie-tipo">${parc ? 'Compra parcelada' : 'Conta fixa · ' + ROT_FREQ[x.prox.freq || 'mes']}${x.prox.auto ? ' · <span class="selo auto">Desconta sozinho</span>' : ''}</small><small class="serie-fim">${quando}</small>${parc ? progressoSerie(x.itens, hoje) : ''}</span><span class="serie-bt"><button class="btn mini sec" type="button" data-acao="editar" data-id="${x.prox.id}">Editar</button>${parc && !fim && !F.ehCartao(x.prox) ? `<button class="btn mini" type="button" data-acao="quitar-serie" data-id="${x.prox.serie}">Quitar tudo</button>` : ''}${fim ? '' : `<button class="link" type="button" data-acao="encerrar-serie" data-id="${x.prox.serie}">Encerrar</button>`}<button class="link perigo" type="button" data-acao="excluir-serie" data-id="${x.prox.serie}">Excluir</button></span></div>`;
     };
     const grupo = (t, ajuda, arr) => (arr.length ? `<h2 class="secao">${t} <small class="mut">· ${arr.length}</small></h2>${ajuda ? `<p class="mut">${ajuda}</p>` : ''}<div class="card linhas">${arr.map(linha).join('')}</div>` : '');
     const corpoSeries = () => {
@@ -2286,6 +2290,7 @@
 
   /* ---------- ações ---------- */
   /* Adiantar: ao pagar uma parcela de dívida parcelada (empréstimo, boleto parcelado) que ainda tem outras pela frente, oferece quitar tudo de uma vez. */
+  function quitarTudo(itens) { itens.forEach((x) => { x.pago = true; x.nota = ((x.nota || '') + ' · Quitado antecipadamente em ' + DATA_CURTA(F.hojeISO())).replace(/^ · /, ''); }); }
   function baixarComQuitacao(l, depois) {
     const d = D(); const restam = l && l.serie && l.tipo === 'despesa' && l.modoSerie === 'parcelado' && !F.ehCartao(l) ? d.lancs.filter((x) => x.serie === l.serie && !x.pago && x.id !== l.id && x.data >= l.data) : [];
     if (!restam.length) { l.pago = true; depois(false); return; }
@@ -2294,7 +2299,7 @@
       <div class="acoes-col"><button class="btn" type="button" data-q="uma">Pagar só esta parcela · ${m(l.valor)}</button><button class="btn sec" type="button" data-q="tudo">Quitar tudo agora · ${todas.length} parcelas, ${m(tot)}</button></div>
       <small class="mut">Quitar marca todas as parcelas como pagas e a dívida deixa de aparecer nas próximas contas. Se o banco deu desconto por adiantar, ajuste o valor depois em Editar.</small>`, null, (f) => {
       f.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => {
-        if (b.dataset.q === 'tudo') { todas.forEach((x) => { x.pago = true; x.nota = ((x.nota || '') + ' · Quitado antecipadamente em ' + DATA_CURTA(F.hojeISO())).replace(/^ · /, ''); }); } else l.pago = true;
+        if (b.dataset.q === 'tudo') quitarTudo(todas); else l.pago = true;
         dlg.close(); depois(b.dataset.q === 'tudo' ? todas.length : 0);
       }));
     });
@@ -2371,6 +2376,7 @@
       fmes: () => { V.fmes = F.somaMes(V.fmes, +t.dataset.d); V.sel = null; render(); },
       'fmes-hoje': () => { V.fmes = null; V.sel = null; render(); },
       dia: () => { V.dia = t.dataset.d; render(); },
+      'quitar-serie': async () => { const abertas = d.lancs.filter((l) => l.serie === id && !l.pago); if (!abertas.length) return; const tot = F.arred(abertas.reduce((t, l) => t + l.valor, 0)); if (!(await confirmar('Quitar tudo?', `${abertas.length} ${abertas.length === 1 ? 'parcela será marcada como paga' : 'parcelas serão marcadas como pagas'}, no total de ${F.brl(tot)}. O valor sai do saldo da conta agora. Se o banco deu desconto, ajuste depois em Editar.`, 'Quitar tudo'))) return; quitarTudo(abertas); salvar(); render(); aviso(`Dívida quitada: ${abertas.length} ${abertas.length === 1 ? 'parcela paga' : 'parcelas pagas'}.`); },
       'encerrar-serie': async () => { if (!(await confirmar('Encerrar esta conta?', 'Os meses que ainda não foram pagos serão removidos. Os já pagos continuam.', 'Encerrar'))) return; const hoje = F.hojeISO(); d.lancs = d.lancs.filter((l) => !(l.serie === id && l.data >= hoje && !l.pago)); salvar(); render(); aviso('Série encerrada.'); },
       'excluir-serie': async () => { const todos = d.lancs.filter((l) => l.serie === id); if (!(await confirmar('Excluir esta conta que se repete?', `Serão apagados todos os ${todos.length} lançamentos dela, inclusive os já pagos. Não dá para desfazer.`, 'Excluir'))) return; soltarAnexos(todos); d.lancs = d.lancs.filter((l) => l.serie !== id); salvar(); render(); aviso('Conta excluída.'); },
       'rap-despesa': () => formLanc({}, 'despesa'),
