@@ -197,10 +197,10 @@
     if (V.ts && ['entrar', 'cadastro', 'esqueci'].includes(V.auth) && !V.tsTok) { er.textContent = 'Confirme que você não é um robô (marque a caixa acima do botão).'; er.hidden = false; er.focus(); return; }
     const v = Object.fromEntries(new FormData(f)); const rotulo = btn.textContent; btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = V.auth === 'entrar' ? 'Entrando…' : 'Enviando…';
     try {
-      if (V.auth === 'entrar') { const r = await api('entrar', { email: v.email, senha: v.senha, turnstile: V.tsTok }); if (r.passo2) { V.auth = 'dois-passos'; V.ticket = r.ticket; V.msg = ''; render(); return; } USER.logado = true; USER.info = r.usuario; aba.marcar(); await carregarDados(); carregarEspaco(); aceitarConvite(); verAssinatura(); V.msg = ''; V.tela = 'inicio'; render(); window.scrollTo(0, 0); }
-      else if (V.auth === 'dois-passos') { const r = await api('entrar_2fa', { ticket: V.ticket, codigo: v.codigo }); V.ticket = ''; USER.logado = true; USER.info = r.usuario; aba.marcar(); await carregarDados(); carregarEspaco(); aceitarConvite(); verAssinatura(); V.msg = ''; V.auth = 'entrar'; V.tela = 'inicio'; render(); window.scrollTo(0, 0); }
+      if (V.auth === 'entrar') { const r = await api('entrar', { email: v.email, senha: v.senha, turnstile: V.tsTok }); if (r.passo2) { V.auth = 'dois-passos'; V.ticket = r.ticket; V.msg = ''; render(); return; } USER.logado = true; USER.info = r.usuario; aba.marcar(); await carregarDados(); aoEntrar(); V.msg = ''; V.tela = 'inicio'; render(); window.scrollTo(0, 0); }
+      else if (V.auth === 'dois-passos') { const r = await api('entrar_2fa', { ticket: V.ticket, codigo: v.codigo }); V.ticket = ''; USER.logado = true; USER.info = r.usuario; aba.marcar(); await carregarDados(); aoEntrar(); V.msg = ''; V.auth = 'entrar'; V.tela = 'inicio'; render(); window.scrollTo(0, 0); }
       else if (V.auth === 'cadastro') { const r = await api('cadastro', { nome: v.nome, email: v.email, senha: v.senha, aceite: true, turnstile: V.tsTok }); V.auth = 'enviado'; V.msg = r.mensagem; render(); }
-      else if (V.auth === 'oauth-aceite') { const r = await api('oauth_concluir', { aceite: true }); if (r.usuario) { USER.logado = true; USER.info = r.usuario; aba.marcar(); await carregarDados(); carregarEspaco(); aceitarConvite(); verAssinatura(); V.msg = ''; V.tela = 'inicio'; render(); window.scrollTo(0, 0); } else { V.auth = 'enviado'; V.msg = r.mensagem; render(); } }
+      else if (V.auth === 'oauth-aceite') { const r = await api('oauth_concluir', { aceite: true }); if (r.usuario) { USER.logado = true; USER.info = r.usuario; aba.marcar(); await carregarDados(); aoEntrar(); V.msg = ''; V.tela = 'inicio'; render(); window.scrollTo(0, 0); } else { V.auth = 'enviado'; V.msg = r.mensagem; render(); } }
       else if (V.auth === 'esqueci') { const r = await api('esqueci', { email: v.email, turnstile: V.tsTok }); V.auth = 'enviado'; V.msg = r.mensagem; render(); }
       else if (V.auth === 'redefinir') { await api('redefinir', { token: V.token, senha: v.senha }); V.auth = 'entrar'; V.token = ''; V.msg = 'Senha alterada. Entre com a nova senha.'; render(); }
     } catch (e) { er.textContent = e.message + (V.auth === 'entrar' && /incorretos/.test(e.message) ? ' O navegador pode ter preenchido uma senha antiga: apague o campo, marque "Mostrar senha" e digite de novo.' : ''); er.hidden = false; er.focus(); btn.disabled = false; btn.removeAttribute('aria-busy'); btn.textContent = rotulo; if (window.turnstile && tsId !== null) { window.turnstile.reset(tsId); V.tsTok = ''; } }
@@ -249,9 +249,15 @@
     if (!tr && (aba.tem() || (oa === 'ok' && doOauth))) { try { const r = await api('eu'); USER.logado = true; USER.info = r.usuario; aba.marcar(); await carregarDados(); } catch (e) { /* sem sessão: mostra a entrada */ } }
     else { try { await api('sair', {}); } catch (e) { /* já estava fora */ } } // abriu o app de novo: encerra a sessão guardada e pede login
     if (!USER.logado) await carregarTurnstile();
-    if (USER.logado) renovarFixas();
+    if (USER.logado) { aoEntrar(!!new URLSearchParams(location.search).get('assinar')); travar(); }
     render();
-    if (USER.logado) { carregarConexoes().then(async () => { await carregarCapturas(); await atualizarBancoSeAntigo(); }); carregarEspaco(); travar(); aceitarConvite(); verAssinatura(!!new URLSearchParams(location.search).get('assinar')); }
+  }
+
+  /* Tudo que precisa rodar quando a pessoa passa a estar logada: ao abrir com sessão ou logo depois de entrar. Sem isso, quem entrava pela tela de login não buscava o saldo do banco. */
+  function aoEntrar(pediuAssinar = false) {
+    renovarFixas();
+    carregarConexoes().then(async () => { await carregarCapturas(); await atualizarBancoSeAntigo(); });
+    carregarEspaco(); aceitarConvite(); verAssinatura(pediuAssinar);
   }
 
   /* ---------- assinatura (R$ 9,99/mês pelo Asaas) ---------- */
