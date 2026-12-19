@@ -57,6 +57,8 @@ try {
         [, , $tipo, $ip] = explode(':', (string) $v, 4);
         resp(['tipo' => $tipo, 'ip' => $ip]);
     }
+    // Totais de e-mails enviados por dia (só números, nada de endereço ou texto); o Hub lê para a tela de métricas.
+    if ($metodo === 'GET' && $acao === 'metrica_emails') resp(['dias' => (object) totais_por_dia('email')]);
     if (limite_estourou('bloq:' . ip_hash(), 1, 86400)) erro('Este endereço foi bloqueado por tentativas indevidas.', 403);
     if ($metodo === 'GET' && $acao === 'config') resp(['turnstile' => turnstile_config()['site_key'] ?? null, 'cadastro' => cadastro_aberto(), 'entrar_com' => array_values(array_filter(array_keys(oauth_provedores()), fn($p) => oauth_provedor($p) !== null))]);
     // Entrada com Google/Microsoft: dados da pessoa que ainda precisa aceitar a Política e os Termos

@@ -139,6 +139,27 @@ function corpo(int $max = 2000000): array
     return $j;
 }
 
+/* ---------- contadores por dia (o Hub lê só os totais, em ?a=metrica_emails) ---------- */
+function contar(string $nome): void
+{
+    try {
+        $p = db();
+        $p->exec('CREATE TABLE IF NOT EXISTS contadores (dia VARCHAR(10) NOT NULL, nome VARCHAR(30) NOT NULL, qtd INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (dia, nome))');
+        $dia = gmdate('Y-m-d', agora() - 10800);
+        $u = $p->prepare('UPDATE contadores SET qtd = qtd + 1 WHERE dia = ? AND nome = ?');
+        $u->execute([$dia, $nome]);
+        if ($u->rowCount() === 0) $p->prepare('INSERT INTO contadores (dia, nome, qtd) VALUES (?, ?, 1)')->execute([$dia, $nome]);
+    } catch (Throwable $e) { /* medir nunca derruba o envio */ }
+}
+function totais_por_dia(string $nome, int $dias = 14): array
+{
+    try {
+        $s = db()->prepare('SELECT dia, qtd FROM contadores WHERE nome = ? AND dia >= ? ORDER BY dia');
+        $s->execute([$nome, gmdate('Y-m-d', agora() - 10800 - $dias * 86400)]);
+        return array_map('intval', array_column($s->fetchAll(PDO::FETCH_ASSOC), 'qtd', 'dia'));
+    } catch (Throwable $e) { return []; }
+}
+
 /* ---------- limite de tentativas ---------- */
 function limite_estourou(string $chave, int $max, int $janela): bool
 {
@@ -347,5 +368,7 @@ function enviar_email(string $para, string $assunto, string $html): bool
     $corpo = "--$f\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($texto))
         . "--$f\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($html)) . "--$f--";
     $subj = '=?UTF-8?B?' . base64_encode($assunto) . '?=';
-    return @mail($para, $subj, $corpo, $cab, '-f' . $c['email_de']);
+    $ok = @mail($para, $subj, $corpo, $cab, '-f' . $c['email_de']);
+    if ($ok) contar('email');
+    return $ok;
 }
