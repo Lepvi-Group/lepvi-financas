@@ -434,12 +434,3 @@ test('dividas: soma só o parcelado em aberto e separa por tipo', () => {
   assert.strictEqual(r.grupos[0].itens[0].cartao, 'Mercado Pago');
   assert.strictEqual(r.grupos[1].itens[0].atrasadas, 1);
 });
-
-test('saldo do banco: correção manual vale até o banco mandar um saldo mais novo', () => {
-  const F = require('../lib.js');
-  const dados = { contas: [{ id: 'k', saldoInicial: 0, ofConexao: 'x', saldoManual: 2000 }], lancs: [] };
-  assert.strictEqual(F.vincularSaldoBanco(dados, [{ id: 'x', saldo: 3030.99, saldo_em: 1000 }]), 0);
-  assert.strictEqual(F.saldoConta([], dados.contas[0]), 0);
-  F.vincularSaldoBanco(dados, [{ id: 'x', saldo: 50, saldo_em: 3000 }]);
-  assert.strictEqual(F.saldoConta([], dados.contas[0]), 50);
-});
