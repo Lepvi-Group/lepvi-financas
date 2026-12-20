@@ -227,6 +227,8 @@
     if (g) { const alvo = Number(g.dataset.v); const t0 = performance.now(); const passo = (agora) => { const k = Math.min(1, (agora - t0) / 900); const e = 1 - Math.pow(1 - k, 4); g.textContent = F.brl(alvo * e); if (k < 1 && g.isConnected) requestAnimationFrame(passo); else g.textContent = F.brl(alvo); }; requestAnimationFrame(passo); }
   }
   async function iniciar() {
+    let jaUsou = true; try { jaUsou = !!(localStorage.getItem('lf-ja-entrou') || localStorage.getItem('lepvi-financas-prefs') || sessionStorage.getItem('lf-aba')); } catch (e) { /* sem armazenamento: vai para Entrar */ }
+    if (F.mostrarHome({ busca: location.search, ancora: location.hash, instalado: instalado(), jaUsou })) { location.replace('controle-financeiro.html'); return; }
     abertura();
     $('#tela').innerHTML = '<div class="carrega" role="status"><svg class="car-logo" viewBox="0 0 100 100" aria-hidden="true" fill="currentColor"><path d="M10 24L34 0V64L46 76H90L66 100H10Z"/><path d="M60 26H84V50H60Z"/></svg><p class="car-nome">Lepvi <b>Finanças</b></p><span class="car-barra" aria-hidden="true"></span><p class="mut">Carregando suas contas…</p></div>';
     const q = new URLSearchParams(location.search); const tv = q.get('verificar'); const tr = q.get('redefinir');
@@ -255,6 +257,7 @@
 
   /* Tudo que precisa rodar quando a pessoa passa a estar logada: ao abrir com sessão ou logo depois de entrar. Sem isso, quem entrava pela tela de login não buscava o saldo do banco. */
   function aoEntrar(pediuAssinar = false) {
+    try { localStorage.setItem('lf-ja-entrou', '1'); } catch (e) { /* sem armazenamento */ }
     renovarFixas();
     carregarConexoes().then(async () => { await carregarCapturas(); await atualizarBancoSeAntigo(); });
     carregarEspaco(); aceitarConvite(); verAssinatura(pediuAssinar);

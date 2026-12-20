@@ -843,7 +843,10 @@
     return c ? faturaDe(c, l.data).vencimento : l.data;
   }
 
-  const api = { dividas, doExtrato, dataVista, disponivel, restaurarParcela, iconeDoNome, parcelaDaDescricao, conciliar, lerFaturaPDF, juntarLinhasApp, tipoDoArquivo, corSegura, iconeSeguro, responder, bancoVisual, BANCOS, vincularSaldoBanco, ritmoOrcamento, decimoTerceiro, ferias, desempenho, acertarSaldoInicial, saldoAteDia, interpretarTexto, projecaoSaldo, gastosAnormais, reservaEmergencia, simularDividas, aReceber, dreMes, limiteMei, juntarDados, sobraPorDia, assinaturas, jurosCompostos, desafio52, contasDoMes, dividir, saldosDivisao, metaObjetivo, CATEGORIAS, catInfo, fluxoMes, sugerirCategoria, comparativo, maioresGastos, resumoPorTag, evolucao, orcamentoMes, arred, brl, mesDe, somaMes, hojeISO, faturaDe, resumoMes, faturas, aPagar, limiteUsado, saldoConta, lerOFX, lerCSV, textoArquivo, numeroBR, ehCartao, idCartao };
+  /* quem abre o endereço pela primeira vez vê a home; link de e-mail, app instalado e quem já usou vão direto para Entrar */
+  function mostrarHome({ busca, ancora, instalado, jaUsou }) { return !busca && !ancora && !instalado && !jaUsou; }
+
+  const api = { mostrarHome, dividas, doExtrato, dataVista, disponivel, restaurarParcela, iconeDoNome, parcelaDaDescricao, conciliar, lerFaturaPDF, juntarLinhasApp, tipoDoArquivo, corSegura, iconeSeguro, responder, bancoVisual, BANCOS, vincularSaldoBanco, ritmoOrcamento, decimoTerceiro, ferias, desempenho, acertarSaldoInicial, saldoAteDia, interpretarTexto, projecaoSaldo, gastosAnormais, reservaEmergencia, simularDividas, aReceber, dreMes, limiteMei, juntarDados, sobraPorDia, assinaturas, jurosCompostos, desafio52, contasDoMes, dividir, saldosDivisao, metaObjetivo, CATEGORIAS, catInfo, fluxoMes, sugerirCategoria, comparativo, maioresGastos, resumoPorTag, evolucao, orcamentoMes, arred, brl, mesDe, somaMes, hojeISO, faturaDe, resumoMes, faturas, aPagar, limiteUsado, saldoConta, lerOFX, lerCSV, textoArquivo, numeroBR, ehCartao, idCartao };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Fin = api;
 })(typeof window !== 'undefined' ? window : globalThis);

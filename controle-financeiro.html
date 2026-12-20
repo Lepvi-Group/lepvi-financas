@@ -93,6 +93,7 @@ a{color:inherit}
 .flut b{display:block;font-size:15px}
 .flut.f1{left:-64px;top:47%;animation-delay:2.2s,2.2s}
 .flut.f2{right:-52px;bottom:7%;animation-delay:2.5s,3s}
+.hero>.cx{position:relative;z-index:1}
 .faixa{background:#fff;border-block:1px solid var(--linha);overflow:hidden;padding:18px 0}
 .faixa p{text-align:center;font-size:14px;color:var(--suave);margin-bottom:12px}
 .trilho{display:flex;gap:14px;width:max-content;animation:corre 32s linear infinite}
@@ -199,12 +200,12 @@ section{padding:clamp(70px,10vw,120px) 0}
       <svg viewBox="0 0 100 100" aria-hidden="true" fill="currentColor"><path d="M10 24L34 0V64L46 76H90L66 100H10Z"/><path d="M60 26H84V50H60Z"/></svg>
       <span>Lepvi <b class="grad">Finanças</b></span>
     </a>
-    <a class="entrar" href="./">Entrar</a>
+    <a class="entrar" href="./?entrar=1">Entrar</a>
   </div>
 </header>
 
 <main>
-<section class="hero" aria-labelledby="h1">
+<section class="hero" data-fundo="financas" aria-labelledby="h1">
   <span class="luz a" aria-hidden="true"></span><span class="luz b" aria-hidden="true"></span><span class="grade" aria-hidden="true"></span>
   <div class="cx">
     <div>
@@ -219,7 +220,7 @@ section{padding:clamp(70px,10vw,120px) 0}
     </div>
     <div class="tel" aria-hidden="true">
       <div class="tela">
-        <div class="tl-topo"><b>Início</b><span>Novembro</span></div>
+        <div class="tl-topo"><b>Início</b><span>Este mês</span></div>
         <div class="tl-saldo"><small>Saldo geral</small><b>R$ 12.572,00</b><div class="tl-barra"><i></i></div></div>
         <div class="tl-item tl-aviso"><span class="tl-ic" style="background:#FFE2B8">⏰</span><span><b>Fatura do cartão</b><small>vence em 3 dias</small></span><em>R$ 1.250,00</em></div>
         <div class="tl-item"><span class="tl-ic" style="background:#E5EBFF">🛒</span><span><b>Mercado</b><small>Cartão · hoje</small></span><em>R$ 89,90</em></div>
@@ -333,11 +334,12 @@ section{padding:clamp(70px,10vw,120px) 0}
 </main>
 
 <footer class="rodape">
-  <nav aria-label="Links"><a href="./">Entrar na plataforma</a><a href="privacidade.html">Política de Privacidade</a><a href="termos.html">Termos de Uso</a></nav>
+  <nav aria-label="Links"><a href="./?entrar=1">Entrar na plataforma</a><a href="privacidade.html">Política de Privacidade</a><a href="termos.html">Termos de Uso</a></nav>
   <p>Lepvi Group · CNPJ 59.488.018/0001-27 · Alfenas, MG</p>
   <p>Desenvolvido por <a href="https://lepvi.com.br" target="_blank" rel="noopener">Lepvi Group</a></p>
 </footer>
 <script src="conheca.js?v=1"></script>
+<script src="fundo.js?v=143" defer></script>
 <script src="pixel-meta.js" defer></script>
 <script src="visitas.js" defer></script>
 </body>

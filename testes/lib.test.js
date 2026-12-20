@@ -447,3 +447,11 @@ test('fatura com parcela quitada antes só cobra o que ainda está aberto', () =
   const r = F.contasDoMes(l, cartoes, '2027-01', '2026-12-25');
   assert.strictEqual(r.itens[0].valor, 40); assert.strictEqual(r.pago, 100); assert.strictEqual(r.falta, 40); assert.strictEqual(r.total, 140);
 });
+
+test('home: só para visitante novo, sem parâmetro e fora do app instalado', () => {
+  const novo = { busca: '', ancora: '', instalado: false, jaUsou: false };
+  assert.strictEqual(F.mostrarHome(novo), true);
+  for (const extra of [{ busca: '?entrar=1' }, { busca: '?redefinir=abc' }, { busca: '?cadastro=1' }, { ancora: '#x' }, { instalado: true }, { jaUsou: true }]) {
+    assert.strictEqual(F.mostrarHome({ ...novo, ...extra }), false, JSON.stringify(extra));
+  }
+});
