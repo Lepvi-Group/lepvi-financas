@@ -44,8 +44,8 @@ function itens_a_pagar(array $d): array
         [$mes, $venc] = fatura_de($c, (string) $l['data']);
         $k = "$cid|$mes";
         $faturas[$k] ??= ['id' => $k, 'titulo' => 'Fatura ' . $c['nome'], 'valor' => 0.0, 'venc' => $venc, 'aberta' => false];
-        $faturas[$k]['valor'] += (float) $l['valor'];
-        if (empty($l['pago'])) $faturas[$k]['aberta'] = true;
+        // parcela quitada antes não entra mais no valor a pagar
+        if (empty($l['pago'])) { $faturas[$k]['valor'] += (float) $l['valor']; $faturas[$k]['aberta'] = true; }
     }
     foreach ($faturas as $f) if ($f['aberta']) $itens[] = $f;
     return $itens;

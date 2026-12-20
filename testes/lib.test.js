@@ -434,3 +434,16 @@ test('dividas: soma só o parcelado em aberto e separa por tipo', () => {
   assert.strictEqual(r.grupos[0].itens[0].cartao, 'Mercado Pago');
   assert.strictEqual(r.grupos[1].itens[0].atrasadas, 1);
 });
+
+test('fatura com parcela quitada antes só cobra o que ainda está aberto', () => {
+  const cartoes = [{ id: 'k', nome: 'Mercado Pago', fechamento: 5, vencimento: 10, limite: 1000 }];
+  const l = [
+    { id: '1', tipo: 'despesa', desc: 'Armário (2/3)', valor: 100, data: '2026-12-20', conta: 'c:k', serie: 's', modoSerie: 'parcelado', pago: true },
+    { id: '2', tipo: 'despesa', desc: 'Outra', valor: 40, data: '2026-12-22', conta: 'c:k', pago: false },
+  ];
+  const f = F.faturas(l, cartoes)[0];
+  assert.strictEqual(f.total, 140); assert.strictEqual(f.aberto, 40);
+  assert.strictEqual(F.aPagar(l, cartoes, '2026-12-25')[0].valor, 40);
+  const r = F.contasDoMes(l, cartoes, '2027-01', '2026-12-25');
+  assert.strictEqual(r.itens[0].valor, 40); assert.strictEqual(r.pago, 100); assert.strictEqual(r.falta, 40); assert.strictEqual(r.total, 140);
+});

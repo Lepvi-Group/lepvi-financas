@@ -110,10 +110,10 @@
       if (!c) return;
       const f = faturaDe(c, l.data);
       const chave = `${c.id}|${f.mes}`;
-      mapa[chave] = mapa[chave] || { cartaoId: c.id, cartao: c.nome, mes: f.mes, vencimento: f.vencimento, total: 0, itens: [], paga: true };
+      mapa[chave] = mapa[chave] || { cartaoId: c.id, cartao: c.nome, mes: f.mes, vencimento: f.vencimento, total: 0, aberto: 0, itens: [], paga: true };
       mapa[chave].total = arred(mapa[chave].total + l.valor);
       mapa[chave].itens.push(l);
-      if (!l.pago) mapa[chave].paga = false;
+      if (!l.pago) { mapa[chave].paga = false; mapa[chave].aberto = arred(mapa[chave].aberto + l.valor); }
     });
     return Object.values(mapa).sort((a, b) => a.vencimento.localeCompare(b.vencimento));
   }
@@ -125,7 +125,7 @@
       itens.push({ tipo: l.boleto ? 'boleto' : 'conta', id: l.id, titulo: l.desc, valor: l.valor, vencimento: l.data, categoria: l.categoria });
     });
     faturas(lancs, cartoes).filter((f) => !f.paga).forEach((f) => {
-      itens.push({ tipo: 'fatura', id: `${f.cartaoId}|${f.mes}`, titulo: `Fatura ${f.cartao}`, valor: f.total, vencimento: f.vencimento });
+      itens.push({ tipo: 'fatura', id: `${f.cartaoId}|${f.mes}`, titulo: `Fatura ${f.cartao}`, valor: f.aberto, vencimento: f.vencimento });
     });
     return itens
       .map((i) => ({ ...i, atrasado: i.vencimento < hoje, dias: Math.round((new Date(i.vencimento) - new Date(hoje)) / 86400000) }))
@@ -313,7 +313,7 @@
       const c = contaDe(l.conta);
       if (c && !c.fora) add(l.data, l.tipo, l.valor, l.desc || l.categoria, !!l.pago);
     });
-    faturas(lancs, cartoes).filter((f) => !f.paga).forEach((f) => add(f.vencimento, 'despesa', f.total, 'Fatura ' + f.cartao, false));
+    faturas(lancs, cartoes).filter((f) => !f.paga).forEach((f) => add(f.vencimento, 'despesa', f.aberto, 'Fatura ' + f.cartao, false));
     let acum = saldo; let ent = 0; let sai = 0; const dias = [];
     for (let d = 1; d <= totalDias; d++) {
       const data = `${mes}-${pad(d)}`; const itens = porDia[data] || [];
@@ -385,7 +385,7 @@
       const noMes = (data) => (i === 0 ? mesDe(data) <= mes : mesDe(data) === mes);
       const abertos = lancs.filter((l) => !l.pago && !l.ignorar && (l.tipo === 'receita' || l.tipo === 'despesa') && !ehCartao(l) && noMes(l.data));
       const entradas = arred(abertos.filter((l) => l.tipo === 'receita').reduce((t, l) => t + l.valor, 0));
-      const saidas = arred(abertos.filter((l) => l.tipo === 'despesa').reduce((t, l) => t + l.valor, 0) + faturasAbertas.filter((f) => noMes(f.vencimento)).reduce((t, f) => t + f.total, 0));
+      const saidas = arred(abertos.filter((l) => l.tipo === 'despesa').reduce((t, l) => t + l.valor, 0) + faturasAbertas.filter((f) => noMes(f.vencimento)).reduce((t, f) => t + f.aberto, 0));
       saldo = arred(saldo + entradas - saidas);
       meses.push({ mes, entradas, saidas, saldoFim: saldo });
     }
@@ -515,9 +515,9 @@
     lancs.filter((l) => l.tipo === 'despesa' && !ehCartao(l) && mesDe(l.data) === mes && (l.boleto || l.serie || !l.pago))
       .forEach((l) => itens.push({ tipo: l.boleto ? 'boleto' : 'conta', id: l.id, titulo: l.desc, valor: l.valor, vencimento: l.data, pago: !!l.pago, categoria: l.categoria }));
     faturas(lancs, cartoes).filter((f) => mesDe(f.vencimento) === mes)
-      .forEach((f) => itens.push({ tipo: 'fatura', id: `${f.cartaoId}|${f.mes}`, titulo: `Fatura ${f.cartao}`, valor: f.total, vencimento: f.vencimento, pago: !!f.paga }));
+      .forEach((f) => itens.push({ tipo: 'fatura', id: `${f.cartaoId}|${f.mes}`, titulo: `Fatura ${f.cartao}`, valor: f.paga ? f.total : f.aberto, jaPago: f.paga ? 0 : arred(f.total - f.aberto), vencimento: f.vencimento, pago: !!f.paga }));
     const lista = itens.map((i) => ({ ...i, atrasado: !i.pago && i.vencimento < hoje, dias: Math.round((new Date(i.vencimento) - new Date(hoje)) / 86400000) })).sort((a, b) => a.vencimento.localeCompare(b.vencimento));
-    const total = arred(lista.reduce((t, i) => t + i.valor, 0)); const pago = arred(lista.filter((i) => i.pago).reduce((t, i) => t + i.valor, 0));
+    const total = arred(lista.reduce((t, i) => t + i.valor + (i.jaPago || 0), 0)); const pago = arred(lista.reduce((t, i) => t + (i.pago ? i.valor : i.jaPago || 0), 0));
     return { itens: lista, total, pago, falta: arred(total - pago) };
   }
 
@@ -667,7 +667,7 @@
     if (/por dia|posso gastar|gastar por dia/.test(t)) { const r = resumoMes(ctx.lancs || [], mesDe(hoje)); const sd = sobraPorDia(r, mesDe(hoje), hoje); return R(sd ? (sd.negativo ? 'O mês está no vermelho: despesas maiores que as receitas. Hoje o ideal é não gastar mais.' : `Você pode gastar cerca de ${brl(sd.porDia)} por dia até o fim do mês (${sd.restam} dias).`) : 'Só consigo calcular isso para o mês atual.'); }
     if (/fatura|cartao|limite/.test(t) && !/conectar|cadastr|adicion/.test(t)) {
       const fs = faturas(ctx.lancs || [], ctx.cartoes || []).filter((f) => !f.paga); if (!(ctx.cartoes || []).length) return R('Você ainda não tem cartão cadastrado. Se o seu banco está conectado, o cartão aparece sozinho.', [{ rotulo: 'Ver bancos conectados', attrs: 'data-acao="openfinance"' }]);
-      return R(fs.length ? 'Faturas em aberto:\n' + fs.map((f) => `• ${f.cartao}: ${brl(f.total)}, vence ${f.vencimento.split('-').reverse().join('/')}`).join('\n') + '\n\n' + (ctx.cartoes || []).map((c) => `${c.nome}: limite usado ${brl(limiteUsado(ctx.lancs || [], c.id))}${c.limite ? ' de ' + brl(c.limite) : ''}`).join('\n') : 'Nenhuma fatura em aberto. 🎉', [{ rotulo: 'Abrir cartões', attrs: 'data-tela="cartoes"' }]);
+      return R(fs.length ? 'Faturas em aberto:\n' + fs.map((f) => `• ${f.cartao}: ${brl(f.aberto)}, vence ${f.vencimento.split('-').reverse().join('/')}`).join('\n') + '\n\n' + (ctx.cartoes || []).map((c) => `${c.nome}: limite usado ${brl(limiteUsado(ctx.lancs || [], c.id))}${c.limite ? ' de ' + brl(c.limite) : ''}`).join('\n') : 'Nenhuma fatura em aberto. 🎉', [{ rotulo: 'Abrir cartões', attrs: 'data-tela="cartoes"' }]);
     }
     if (/vence|vencimento|a pagar|pendente|boleto|atrasad/.test(t)) { const ap = aPagar(ctx.lancs || [], ctx.cartoes || [], hoje).slice(0, 5); return R(ap.length ? 'Próximos pagamentos:\n' + ap.map((i) => `• ${i.titulo}: ${brl(i.valor)}, ${i.atrasado ? 'ATRASADO desde ' : 'vence '}${i.vencimento.split('-').reverse().join('/')}`).join('\n') : 'Nada pendente. Tudo em dia! 🎉', [{ rotulo: 'Ver vencimentos', attrs: 'data-acao="ir-pagar"' }]); }
     if (/maior(es)? (gasto|despesa)|gastei mais|onde gastei/.test(t)) return R(desp.length ? `Maiores gastos ${per.rotulo}:\n${top(desp, 5)}` : `Nenhuma despesa ${per.rotulo}.`);
