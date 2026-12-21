@@ -1150,3 +1150,29 @@ html[data-esquema="escuro"]:not([data-contraste="alto"]) .selo.auto { background
 .devo-bt { display: flex; gap: 16px; }
 
 @media (max-width: 420px) { .abas { gap: 2px; } .abas button { padding: 9px 4px; font-size: 13px; } }
+
+/* ===== v144: patrimônio, metas e investimentos; ferramentas abertas na entrada ===== */
+.pat-topo .grande { font-size: 34px; display: block; margin: 2px 0 10px; }
+.pat-trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pat-trio span { background: var(--chip); border-radius: 14px; padding: 10px; min-width: 0; }
+.pat-trio small { display: block; color: var(--suave); font-size: 12px; } .pat-trio b { font-size: 15px; overflow-wrap: anywhere; }
+.pat-linha { width: 100%; height: 60px; color: var(--azul); margin-top: 12px; }
+.pat-dica { font-size: 13px; margin-top: 8px; } .pat-sobra { margin-top: 10px; } .pat-aviso { font-size: 13px; padding: 4px 6px 16px; }
+.aloc { display: flex; height: 14px; border-radius: 999px; overflow: hidden; margin: 12px 0 8px; background: var(--chip); }
+.aloc i { display: block; height: 100%; }
+.aloc-leg { list-style: none; padding: 0; margin: 0 0 8px; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; }
+.aloc-leg .bola { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+.pat-ativos { margin-top: 6px; } .pat-ativo { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; padding: 14px 0; border-top: 1px solid var(--linha); }
+.pat-ativo-t { min-width: 0; overflow-wrap: anywhere; } .pat-ativo-t small { display: block; } .pat-ativo-v { text-align: right; } .pat-ativo-v small { display: block; }
+.pat-ativo .botoes { grid-column: 1 / -1; flex-wrap: wrap; }
+.selinho { background: var(--chip); border-radius: 999px; padding: 2px 8px; font-size: 12px; color: var(--suave); }
+.pat-meta { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; padding: 8px 0; } .pat-meta .barra { grid-column: 1 / -1; }
+.pat-mini { display: flex; align-items: center; gap: 12px; } .pat-mini > div { flex: 1; min-width: 0; } .pat-mini small { display: block; }
+.pat-mini.cheio { display: block; } .pat-mini .grande { font-size: 28px; display: block; }
+.vit-cards .mini.c4 { flex-direction: column; align-items: stretch; gap: 8px; animation-delay: .75s, 4s; margin-left: 12px; }
+.vit-cards .mini.c4 .mini-barra { height: 6px; border-radius: 9px; background: rgba(255,255,255,.2); overflow: hidden; } .vit-cards .mini.c4 .mini-barra i { display: block; height: 100%; background: linear-gradient(90deg, #3A7BFF, #C04DFF); }
+.sim-pub { background: var(--sup); border-radius: 18px; padding: 4px 16px; box-shadow: var(--sombra); }
+.sim-pub summary { cursor: pointer; font-weight: 600; min-height: 48px; display: flex; align-items: center; }
+.sim-f { padding: 4px 0 12px; display: grid; gap: 8px; } .sim-f h3 { font-size: 16px; margin: 8px 0 0; }
+.sim-res { font-weight: 600; margin: 4px 0 0; } .sim-aviso { font-size: 13px; padding-bottom: 12px; }
+@media (max-width: 480px) { .pat-trio { grid-template-columns: 1fr; } .pat-trio span { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; } .pat-trio small { display: inline; } }

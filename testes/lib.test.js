@@ -455,3 +455,57 @@ test('home: só para visitante novo, sem parâmetro e fora do app instalado', ()
     assert.strictEqual(F.mostrarHome({ ...novo, ...extra }), false, JSON.stringify(extra));
   }
 });
+
+test('investimentos: aplicado, atual, ganho e preço médio sem erro de centavos', () => {
+  const r = F.resumoAtivo({ id: 'a', nome: 'ITSA4', classe: 'acoes', atual: 1100.1, qtd: 30, aportes: [{ data: '2026-01-05', valor: 0.1 }, { data: '2026-02-05', valor: 0.2 }, { data: '2026-03-05', valor: 999.7 }] });
+  assert.strictEqual(r.aplicado, 1000);
+  assert.strictEqual(r.ganho, 100.1);
+  assert.strictEqual(r.pct, 10);
+  assert.strictEqual(r.precoMedio, 33.33);
+  assert.strictEqual(F.resumoAtivo({ id: 'b', nome: 'x', atual: 50, aportes: [] }).pct, null);
+});
+test('carteira: alocação soma sempre 100% e ignora classe vazia', () => {
+  const c = F.carteira([{ id: '1', nome: 'CDB', classe: 'rf', atual: 100, aportes: [{ valor: 100 }] }, { id: '2', nome: 'Tesouro', classe: 'tesouro', atual: 100, aportes: [{ valor: 100 }] }, { id: '3', nome: 'FII', classe: 'fiis', atual: 100, aportes: [{ valor: 90 }] }]);
+  assert.strictEqual(c.atual, 300); assert.strictEqual(c.aplicado, 290); assert.strictEqual(c.ganho, 10);
+  assert.strictEqual(c.grupos.reduce((t, g) => t + g.pct, 0), 100);
+  assert.deepStrictEqual(c.grupos.map((g) => g.classe), ['rf', 'tesouro', 'fiis']);
+  assert.deepStrictEqual(F.carteira([]).grupos, []);
+});
+test('patrimônio: conta + investido - parcelas em aberto', () => {
+  const d = { contas: [{ id: 'c', nome: 'Conta', saldoInicial: 1000 }, { id: 'i', nome: 'Caixinha', tipo: 'investimento', saldoInicial: 500 }], cartoes: [], lancs: [], ativos: [{ id: '1', nome: 'Tesouro', classe: 'tesouro', atual: 2500.55, aportes: [{ valor: 2000 }] }] };
+  const p = F.patrimonio(d, '2026-12-20');
+  assert.strictEqual(p.emConta, 1000); assert.strictEqual(p.investido, 3000.55); assert.strictEqual(p.liquido, 4000.55);
+});
+test('reserva: usa a média dos gastos e soma ativos marcados para a reserva', () => {
+  const lancs = ['2026-09', '2026-10', '2026-11'].map((m, i) => ({ id: 'l' + i, tipo: 'despesa', valor: 1000, data: m + '-10', conta: 'c', pago: true, categoria: 'Outros', descricao: 'x' }));
+  const contas = [{ id: 'c', nome: 'Conta', saldoInicial: 5000 }];
+  const r = F.reservaPlano(lancs, contas, [{ id: 'a', nome: 'CDB liquidez', atual: 1000.5, reserva: true, aportes: [] }, { id: 'b', nome: 'Ação', atual: 9999, aportes: [] }], '2026-12-20');
+  assert.strictEqual(r.media, 1000); assert.strictEqual(r.meta, 6000);
+  assert.strictEqual(r.guardado, 3000.5);
+  assert.strictEqual(r.falta, F.arred(6000 - r.guardado));
+  assert.ok(r.pct >= 0 && r.pct <= 100);
+  assert.strictEqual(F.reservaPlano([], contas, [], '2026-12-20').semHistorico, true);
+});
+test('termômetro da reserva (sem login)', () => {
+  assert.deepStrictEqual(F.termometroReserva(2000, 6000), { meses: 3, meta: 12000, falta: 6000, pct: 50 });
+  assert.strictEqual(F.termometroReserva(0, 500).meses, null);
+  assert.strictEqual(F.termometroReserva(1000, 99999).pct, 100);
+});
+test('evolução do patrimônio: uma foto por mês, mais nova substitui, máximo 24', () => {
+  let h = F.registrarPatrimonio([], '2026-11', 100); h = F.registrarPatrimonio(h, '2026-11', 120); h = F.registrarPatrimonio(h, '2026-10', 90);
+  assert.deepStrictEqual(h, [{ mes: '2026-10', valor: 90 }, { mes: '2026-11', valor: 120 }]);
+  for (let i = 0; i < 30; i++) h = F.registrarPatrimonio(h, F.somaMes('2025-01', i), i);
+  assert.strictEqual(h.length, 24);
+});
+test('CSV de ativos: vai e volta, protege fórmula e conta linhas inválidas', () => {
+  const ativos = [{ id: '1', nome: '=SOMA(A1)', classe: 'rf', atual: 1050.5, reserva: true, aportes: [{ valor: 1000 }] }, { id: '2', nome: 'FII; "X"', classe: 'fiis', atual: 80, qtd: 0.5, aportes: [{ valor: 100 }] }];
+  const csv = F.ativosParaCSV(ativos);
+  assert.ok(csv.includes("'=SOMA(A1)"));
+  const l = F.lerCSVAtivos(csv);
+  assert.strictEqual(l.ignoradas, 0); assert.strictEqual(l.ativos.length, 2);
+  assert.deepStrictEqual(l.ativos[0], { nome: '=SOMA(A1)', classe: 'rf', aplicado: 1000, atual: 1050.5, qtd: 0, reserva: true });
+  assert.strictEqual(l.ativos[1].nome, 'FII; "X"'); assert.strictEqual(l.ativos[1].qtd, 0.5);
+  const ruim = F.lerCSVAtivos('nome;classe;valor aplicado;valor atual\nA;Ações;abc;10\n;Ações;1;1\nB;Tesouro Direto;1.200,50;1.300,00\nC;Ações;-5;5');
+  assert.strictEqual(ruim.ativos.length, 1); assert.strictEqual(ruim.ignoradas, 3); assert.strictEqual(ruim.ativos[0].aplicado, 1200.5); assert.strictEqual(ruim.ativos[0].classe, 'tesouro');
+  assert.strictEqual(F.lerCSVAtivos('qualquer;coisa\n1;2').formatoInvalido, true);
+});

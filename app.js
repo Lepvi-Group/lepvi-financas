@@ -3,7 +3,7 @@
   const F = window.Fin;
   const CHAVE = 'lepvi-financas-v1';
   const CORES = ['#2D4BFF', '#8A3DFF', '#C04DFF', '#0EA5E9', '#10B981', '#F59E0B', '#EF4444', '#0D0D0F'];
-  const vazio = () => ({ cats: { despesa: [], receita: [] }, contas: [{ id: 'carteira', nome: 'Carteira', saldoInicial: 0, cor: '#10B981' }], cartoes: [], lancs: [], orcamentos: {}, objetivos: [] });
+  const vazio = () => ({ cats: { despesa: [], receita: [] }, contas: [{ id: 'carteira', nome: 'Carteira', saldoInicial: 0, cor: '#10B981' }], cartoes: [], lancs: [], orcamentos: {}, objetivos: [], ativos: [], patrimonioHist: [] });
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const $ = (s, r = document) => r.querySelector(s);
@@ -177,20 +177,47 @@
         <span class="vit-luz l1" aria-hidden="true"></span><span class="vit-luz l2" aria-hidden="true"></span>
         <div class="vit-marca" role="img" aria-label="Lepvi Finanças"><svg viewBox="0 0 100 100" aria-hidden="true" fill="currentColor"><path d="M10 24L34 0V64L46 76H90L66 100H10Z"/><path d="M60 26H84V50H60Z"/></svg><span>Lepvi <b>Finanças</b></span></div>
         <h2>Suas finanças,<br><em>sem susto.</em></h2>
-        <ul class="vit-lista"><li><i aria-hidden="true">✓</i>Contas e cartões num só lugar</li><li><i aria-hidden="true">✓</i>Aviso antes de vencer</li><li><i aria-hidden="true">✓</i>Simples de usar</li></ul>
+        <ul class="vit-lista"><li><i aria-hidden="true">✓</i>Contas e cartões num só lugar</li><li><i aria-hidden="true">✓</i>Aviso antes de vencer</li><li><i aria-hidden="true">✓</i>Metas e investimentos, sem complicação</li></ul>
         <div class="vit-cards" aria-hidden="true">
-          <div class="mini c1"><small>Saldo geral</small><b>R$ 12.572,00</b><div class="mini-barra"><i></i></div></div>
+          <div class="mini c1"><small>Saldo livre</small><b>R$ 3.420,00</b><div class="mini-barra"><i></i></div></div>
           <div class="mini c2"><span class="ponto"></span><span class="mini-t"><b>Fatura do cartão</b><small>vence em 3 dias</small></span><b>R$ 1.250,00</b></div>
-          <div class="mini c3"><span class="mini-rosca"></span><span class="mini-t"><small>Gastos do mês</small><b>Mercado 32%</b></span></div>
+          <div class="mini c3"><span class="mini-rosca"></span><span class="mini-t"><small>Patrimônio investido</small><b>R$ 18.900,00</b></span></div>
+          <div class="mini c4"><span class="mini-t"><small>Reserva de emergência</small><b>4 de 6 meses</b></span><div class="mini-barra"><i style="width:66%"></i></div></div>
         </div>
       </aside>
       <div class="auth">
         <div class="card auth-c"><h1>${titulo}</h1>${modo === 'entrar' ? '<p class="mut">Que bom ter você aqui. Entre para ver suas contas.</p>' : ''}${corpo}</div>
         <ul class="selos">${selos.map(([i, t, d]) => `<li>${i}<span><b>${t}</b><small>${d}</small></span></li>`).join('')}</ul>
+        ${simulador()}
         ${instalado() ? '' : '<button class="btn sec bloco" type="button" data-acao="instalar">📲 Instalar o aplicativo no celular</button>'}
         <p class="mut auth-seg"><a href="controle-financeiro.html">Conheça o Lepvi Finanças</a> · <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a> · <a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a></p>
       </div></section>`;
   }
+  /* Ferramentas abertas na tela de entrada: servem sem conta e nada do que se digita sai do aparelho. */
+  function resultadoSim(ap, n, tx, gasto, guardado) {
+    const j = F.jurosCompostos(0, F.numeroBR(ap) || 0, F.numeroBR(tx) || 0, n); const t = F.termometroReserva(F.numeroBR(gasto) || 0, F.numeroBR(guardado) || 0);
+    return {
+      cresce: F.numeroBR(ap) > 0 ? `Em ${n} meses você teria cerca de ${F.brl(j.total)}: ${F.brl(j.aportado)} guardados por você e ${F.brl(j.juros)} de rendimento.` : 'Digite quanto você consegue guardar por mês.',
+      reserva: t.meses === null ? 'Digite quanto você gasta por mês.' : `Seu dinheiro guardado cobre ${String(t.meses).replace('.', ',')} ${t.meses === 1 ? 'mês' : 'meses'} de gastos. A meta mais comum é 6 meses (${F.brl(t.meta)})${t.falta > 0 ? `: faltam ${F.brl(t.falta)}.` : ', e você já chegou lá.'}`, pct: t.pct,
+    };
+  }
+  function simulador() {
+    const r = resultadoSim('300', 24, '0,8', '2500', '4000');
+    return `<details class="sim-pub"><summary>Teste sem criar conta: quanto rende guardar todo mês?</summary>
+      <form class="sim-f" id="sim-cresce" novalidate>${campo('Quanto você guarda por mês (R$)', '<input name="ap" inputmode="decimal" value="300">')}
+        ${campo('Por quanto tempo', '<select name="n"><option value="12">1 ano</option><option value="24" selected>2 anos</option><option value="60">5 anos</option><option value="120">10 anos</option></select>')}
+        ${campo('Rendimento esperado por mês (%)', '<input name="tx" inputmode="decimal" value="0,8"><small class="mut">É só um exemplo, não é promessa. Use o que o seu investimento paga.</small>')}
+        <p class="sim-res" id="sim-r1" aria-live="polite">${esc(r.cresce)}</p></form>
+      <form class="sim-f" id="sim-reserva" novalidate><h3>Termômetro da reserva de emergência</h3>${campo('Quanto você gasta por mês (R$)', '<input name="gasto" inputmode="decimal" value="2500">')}${campo('Quanto você já tem guardado (R$)', '<input name="guardado" inputmode="decimal" value="4000">')}
+        <div class="barra"><i id="sim-barra" style="width:${r.pct}%"></i></div><p class="sim-res" id="sim-r2" aria-live="polite">${esc(r.reserva)}</p></form>
+      <p class="mut sim-aviso">Simulação para aprender e se organizar. Não é recomendação de investimento.</p></details>`;
+  }
+  document.addEventListener('input', (ev) => {
+    const f = ev.target.closest && ev.target.closest('.sim-pub'); if (!f) return;
+    const a = $('#sim-cresce'); const b = $('#sim-reserva'); if (!a || !b) return;
+    const r = resultadoSim(a.ap.value, a.n.value, a.tx.value, b.gasto.value, b.guardado.value);
+    $('#sim-r1').textContent = r.cresce; $('#sim-r2').textContent = r.reserva; $('#sim-barra').style.width = r.pct + '%';
+  });
   async function enviarAuth(f) {
     const btn = f.querySelector('button[type=submit]'); const er = $('#auth-erro'); er.hidden = true;
     if (!f.checkValidity()) { er.textContent = 'Preencha todos os campos corretamente.'; er.hidden = false; er.focus(); return; }
@@ -770,8 +797,10 @@
     const hora = new Date().getHours(); const saud = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
     const vazio = (ic, tit, txt, acao, bt, bloco) => `<section class="card vazio"${bloco ? ` data-bloco="${bloco}"` : ''}><span class="vazio-ic" aria-hidden="true">${ic}</span><h2 class="secao">${tit}</h2><p class="mut">${txt}</p><button class="btn sec" type="button" data-acao="${acao}">${bt}</button></section>`;
     const contasVazio = d.contas.length === 1 && d.contas[0].saldoInicial === 0 && !d.lancs.length;
+    const patCard = (() => { fotoPatrimonio(); const p = F.patrimonio(d); const rs = F.reservaPlano(d.lancs, d.contas, d.ativos); if (!d.ativos.length && !(d.patrimonioHist || []).length) return `<section class="card pat-mini"><span aria-hidden="true">🌱</span><div><b>Quanto você tem de verdade?</b><small class="mut">Some contas, investimentos e dívidas e acompanhe metas e reserva.</small></div><button class="btn mini sec" type="button" data-acao="ver-patrimonio">Ver patrimônio</button></section>`; return `<section class="card pat-mini cheio"><div class="sec-h"><h2 class="secao">Patrimônio</h2><button class="link" type="button" data-acao="ver-patrimonio">Ver tudo ›</button></div><b class="grande num">${m(p.liquido)}</b><p class="mut">Investido ${m(p.investido)}${rs.semHistorico ? '' : ` · Reserva ${rs.pct}% da meta`}</p>${rs.semHistorico ? '' : `<div class="barra ${rs.pct >= 100 ? 'ok' : ''}"><i style="width:${rs.pct}%"></i></div>`}</section>`; })();
     return `${avisoAssinatura()}<p class="saudacao"><b>${saud}, ${esc(String((USER.info && USER.info.nome) || '').split(' ')[0])}!</b></p><div class="hero"><small>Saldo geral</small><span class="grande num" data-v="${saldo}">${m(saldo)}</span>${(() => { const cxs = (V.of && V.of.conexoes) || []; const lig = cxs.filter((c) => c.saldo != null && contaDoBanco(c.id)); if (lig.length) { const t = Math.max(...lig.map((c) => c.saldo_em || 0)); return `<button class="link hero-corrigir" type="button" data-acao="ver-extrato" data-id="todos">🏦 Saldo real do banco${t ? ', ' + quandoFoi(t) : ''}</button>`; } if (cxs.length) return '<button class="link hero-corrigir" type="button" data-acao="openfinance">O banco ainda não informou o saldo: toque para atualizar</button>'; return ''; })()}${investido ? `<small class="hero-inv">Investido <b class="num">${m(investido)}</b> · Patrimônio total <b class="num">${m(F.arred(saldo + investido))}</b></small>` : ''}
       <div class="duo"><button type="button" class="duo-b" data-acao="ver-tipo" data-v="receita" aria-label="Ver as receitas do mês, uma a uma"><small>Receitas do mês ›</small><b class="verde num">${m(r.receitas)}</b>${r.receitas > r.recebido ? `<small class="duo-sub">já recebido ${m(r.recebido)} · a receber ${m(F.arred(r.receitas - r.recebido))}</small>` : ''}</button><button type="button" class="duo-b" data-acao="ver-tipo" data-v="despesa" aria-label="Ver as despesas do mês, uma a uma"><small>Despesas do mês ›</small><b class="verm num">${m(r.despesas)}</b>${r.despesas > r.pago ? `<small class="duo-sub">já pago ${m(r.pago)} · a pagar ${m(F.arred(r.despesas - r.pago))}</small>` : ''}</button></div></div>
+    ${patCard}
     <button type="button" class="pergunte" data-acao="assistente"><span aria-hidden="true">💬</span><span><b>Pergunte ao assistente</b><small>“Quanto gastei este mês?” “Quanto entrou de PIX?”</small></span><span aria-hidden="true">›</span></button>
     <div class="contas" aria-label="Seus bancos e carteiras">${d.contas.map((c) => `<button class="conta" type="button" data-acao="editar-conta" data-id="${c.id}">${seloBanco(c.nome, c.cor, 'med')}<span class="mut">${esc(c.nome)}</span><b class="num">${m(F.saldoConta(d.lancs, c))}</b></button>`).join('')}<button class="conta nova" type="button" data-acao="nova-conta">+ Banco ou carteira</button></div>
     <div class="rapidas" role="group" aria-label="Ações rápidas">${[['rap-despesa', ICO.despesa, 'Despesa'], ['rap-receita', ICO.receita, 'Receita']].map(([a, i, t]) => `<button type="button" class="rap" data-acao="${a}"><span aria-hidden="true">${i}</span><b>${t}</b></button>`).join('')}<label class="rap"><span aria-hidden="true">${ICO.fatura}</span><b>Enviar fatura</b><input id="arq" type="file" accept=".pdf,.ofx,.csv" hidden></label></div>
@@ -984,7 +1013,7 @@
   }
   function telaPlanejar() {
     const d = D();
-    const abas = `<div class="abas" role="group">${[['orc', 'Orçamento'], ['fluxo', 'Fluxo'], ['obj', 'Objetivos'], ['rel', 'Relatórios']].map(([v, t]) => `<button type="button" data-acao="plano" data-v="${v}" aria-pressed="${V.plano === v}">${t}</button>`).join('')}</div>`;
+    const abas = `<div class="abas" role="group">${[['orc', 'Orçamento'], ['fluxo', 'Fluxo'], ['obj', 'Metas'], ['pat', 'Patrimônio'], ['rel', 'Relatórios']].map(([v, t]) => `<button type="button" data-acao="plano" data-v="${v}" aria-pressed="${V.plano === v}">${t}</button>`).join('')}</div>`;
     let corpo = '';
     if (V.plano === 'orc') {
       const o = F.orcamentoMes(d.lancs, d.orcamentos, V.mes);
@@ -992,6 +1021,8 @@
       corpo = `${seletorMes()}${o.length ? `<div class="card"><small>Orçamento total do mês</small><b class="num" style="font-size:22px;display:block">${m(tg)} <span class="mut" style="font-weight:400">de ${m(tl)}</span></b><div class="barra ${tg > tl ? 'estourou' : 'ok'}" style="margin-top:8px"><i style="width:${tl ? Math.min(100, (tg / tl) * 100) : 0}%"></i></div><p class="mut" style="margin-top:10px">${tg > tl ? `Você passou ${m(tg - tl)} do limite total.` : `Ainda dá para gastar ${m(tl - tg)} nas categorias com limite.`}${F.resumoMes(d.lancs, V.mes).despesas - tg > 0.009 ? ` Gastos em outras categorias: ${m(F.resumoMes(d.lancs, V.mes).despesas - tg)}.` : ''}</p></div><div class="card" style="padding:4px 14px"><ul class="lista">${o.map(rowOrc).join('')}</ul></div>` : '<div class="card vazio"><span class="emoji">🎯</span><p>Defina quanto você quer gastar por categoria e acompanhe se está dentro do limite.</p></div>'}<button class="btn bloco${o.length ? ' sec' : ''}" type="button" data-acao="novo-orc">${o.length ? '+ ' : ''}Definir limite de categoria</button>`;
     } else if (V.plano === 'obj') {
       corpo = `${d.objetivos.length ? d.objetivos.map((o) => { const p = o.meta ? Math.min(100, (o.guardado / o.meta) * 100) : 0; return `<section class="card"><div class="sec-h"><h2 class="secao">🎯 ${esc(o.nome)}</h2><b class="num">${Math.round(p)}%</b></div><p class="mut num" style="margin:4px 0 10px">${m(o.guardado)} de ${m(o.meta)}${o.prazo ? ' · até ' + esc(NOME_MES(o.prazo)) : ''}</p><div class="barra"><i style="width:${p}%"></i></div>${metaMes(o)}<div class="botoes" style="margin-top:12px"><button class="btn mini" type="button" data-acao="aporte" data-id="${o.id}">Guardar dinheiro</button><button class="btn mini sec" type="button" data-acao="editar-obj" data-id="${o.id}">✏️ Editar</button></div></section>`; }).join('') : '<div class="card vazio"><span class="emoji">✈️</span><p>Crie um objetivo (viagem, reserva de emergência, caixa da empresa) e acompanhe quanto já guardou.</p></div>'}<button class="btn bloco${d.objetivos.length ? ' sec' : ''}" type="button" data-acao="novo-obj">${d.objetivos.length ? '+ ' : ''}Novo objetivo</button>`;
+    } else if (V.plano === 'pat') {
+      corpo = telaPatrimonio();
     } else if (V.plano === 'fluxo') {
       corpo = telaFluxo();
     } else {
@@ -1672,6 +1703,98 @@
       salvar(); render(); aviso('Objetivo salvo.');
     }, (f) => { const exc = $('#exc', f); if (exc) exc.onclick = () => { d.objetivos = d.objetivos.filter((x) => x.id !== o.id); salvar(); dlg.close(); render(); }; });
   }
+  /* ---------- patrimônio e investimentos (você informa os valores; o app não busca cotação) ---------- */
+  const COR_CLASSE = { rf: '#2D4BFF', tesouro: '#8A3DFF', acoes: '#0A7656', fiis: '#C04DFF', cripto: '#F59E0B', outros: '#94A3B8' };
+  const AVISO_INVEST = 'O Lepvi Finanças organiza e acompanha o que você informa. Não é corretora, não vende investimentos e não recomenda onde investir. Os valores são os que você digita; rentabilidade passada não garante resultado futuro.';
+  const sinal = (v) => `${v >= 0 ? '+' : '−'}${m(Math.abs(v))}`;
+  function fotoPatrimonio() { // uma foto por mês para a linha de evolução; só grava quando o valor muda
+    if (!USER.logado || leitura()) return;
+    const d = D(); const mes = F.mesDe(F.hojeISO()); const liquido = F.patrimonio(d).liquido; const h = d.patrimonioHist || [];
+    const atual = h.find((x) => x.mes === mes);
+    if ((atual && Math.abs(atual.valor - liquido) < 0.005) || (!atual && !d.ativos.length && !liquido)) return;
+    d.patrimonioHist = F.registrarPatrimonio(h, mes, liquido); salvar();
+  }
+  function linhaEvolucao(h) {
+    if (h.length < 2) return '<p class="mut pat-dica">A linha de evolução aparece quando houver dois meses de uso.</p>';
+    const vs = h.map((x) => x.valor); const mn = Math.min(...vs); const mx = Math.max(...vs); const W = 300; const H = 60;
+    const pts = h.map((x, i) => `${(i / (h.length - 1) * W).toFixed(1)},${(H - 6 - (mx === mn ? 0.5 : (x.valor - mn) / (mx - mn)) * (H - 12)).toFixed(1)}`).join(' ');
+    return `<svg class="pat-linha" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolução do patrimônio mês a mês" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg><p class="mut pat-dica">${esc(NOME_MES(h[0].mes))} a ${esc(NOME_MES(h[h.length - 1].mes))}</p>`;
+  }
+  function telaPatrimonio() {
+    const d = D(); fotoPatrimonio();
+    const p = F.patrimonio(d); const c = p.carteira; const rs = F.reservaPlano(d.lancs, d.contas, d.ativos); const r0 = F.resumoMes(d.lancs, V.mes);
+    const topo = `<section class="card pat-topo"><small>Patrimônio líquido</small><b class="grande num">${m(p.liquido)}</b>
+      <div class="pat-trio"><span><small>Em conta</small><b class="num">${m(p.emConta)}</b></span><span><small>Investido</small><b class="num">${m(p.investido)}</b></span><span><small>Devo em parcelas</small><b class="num">${m(p.deve)}</b></span></div>
+      ${linhaEvolucao(d.patrimonioHist || [])}
+      ${r0.saldo > 0 ? `<p class="pat-sobra">Neste mês sobraram <b class="num">${m(r0.saldo)}</b>. Se quiser, vire isso em aporte.</p>` : ''}</section>`;
+    const reserva = `<section class="card"><div class="sec-h"><h2 class="secao">🛟 Reserva de emergência</h2><b class="num">${rs.pct}%</b></div>${rs.semHistorico
+      ? '<p class="mut">Para calcular a reserva ideal, a plataforma usa a média dos seus gastos. Lance as despesas de um mês e ela aparece aqui.</p>'
+      : `<p class="mut">A meta é cobrir 6 meses dos seus gastos: <b class="num">${m(rs.meta)}</b> (média de ${m(rs.media)} por mês). Você tem <b class="num">${m(rs.guardado)}</b>, o que dá <b>${String(rs.meses).replace('.', ',')} ${rs.meses === 1 ? 'mês' : 'meses'}</b>.</p><div class="barra ${rs.pct >= 100 ? 'ok' : ''}" style="margin-top:8px"><i style="width:${rs.pct}%"></i></div>${rs.falta > 0 ? `<p class="mut" style="margin-top:8px">Faltam <b class="num">${m(rs.falta)}</b>.</p>` : '<p class="mut" style="margin-top:8px">Reserva completa. 🎉</p>'}`}
+      <p class="mut pat-dica">Conta o dinheiro em conta e os investimentos marcados como "para a reserva".</p></section>`;
+    const lista = c.itens.length ? `<section class="card"><div class="sec-h"><h2 class="secao">Seus investimentos</h2><b class="num">${m(c.atual)}</b></div>
+      <p class="mut">Aplicado ${m(c.aplicado)} · ${c.ganho >= 0 ? 'ganho' : 'perda'} de <b class="${c.ganho >= 0 ? 'verde' : 'verm'} num">${sinal(c.ganho)}</b>${c.pct !== null ? ` (${String(c.pct).replace('.', ',')}%)` : ''}</p>
+      <div class="aloc" role="img" aria-label="Distribuição: ${esc(c.grupos.map((g) => `${g.nome} ${g.pct}%`).join(', '))}">${c.grupos.map((g) => `<i style="width:${g.pct}%;background:${COR_CLASSE[g.classe]}"></i>`).join('')}</div>
+      <ul class="aloc-leg">${c.grupos.map((g) => `<li><span class="bola" style="background:${COR_CLASSE[g.classe]}"></span>${g.icone} ${esc(g.nome)} <b>${g.pct}%</b></li>`).join('')}</ul>
+      <ul class="lista pat-ativos">${c.itens.map((x) => `<li class="pat-ativo"><div class="pat-ativo-t"><b>${esc(x.nome)}</b>${x.reserva ? ' <small class="selinho">reserva</small>' : ''}<small class="mut">${esc((F.CLASSES.find((k) => k[0] === x.classe) || F.CLASSES[5])[1])}${x.precoMedio ? ` · preço médio ${m(x.precoMedio)}` : ''}</small></div>
+        <div class="pat-ativo-v"><b class="num">${m(x.atual)}</b><small class="${x.ganho >= 0 ? 'verde' : 'verm'} num">${sinal(x.ganho)}${x.pct !== null ? ` (${String(x.pct).replace('.', ',')}%)` : ''}</small></div>
+        <div class="botoes"><button class="btn mini" type="button" data-acao="aporte-ativo" data-id="${esc(x.id)}">Aportar ou resgatar</button><button class="btn mini sec" type="button" data-acao="valor-ativo" data-id="${esc(x.id)}">Atualizar valor</button><button class="btn mini sec" type="button" data-acao="editar-ativo" data-id="${esc(x.id)}" aria-label="Editar ${esc(x.nome)}">✏️</button></div></li>`).join('')}</ul></section>`
+      : `<section class="card vazio"><span class="emoji" aria-hidden="true">🌱</span><h2 class="secao">Comece pelo que você já tem</h2><p class="mut">${p.emConta || d.lancs.length ? 'Você já controla as contas do mês. Agora cadastre onde o dinheiro guardado está (caixinha, Tesouro, ações...) e veja o patrimônio completo.' : 'Cadastre onde o seu dinheiro guardado está (caixinha, Tesouro, ações...) para ver o patrimônio completo.'}</p><button class="btn" type="button" data-acao="novo-ativo">Cadastrar o primeiro investimento</button></section>`;
+    const metas = `<section class="card"><div class="sec-h"><h2 class="secao">🎯 Metas</h2><button class="link" type="button" data-acao="plano" data-v="obj">Ver todas ›</button></div>${d.objetivos.length ? `<ul class="lista">${d.objetivos.slice(0, 4).map((o) => { const pc = o.meta ? Math.min(100, Math.floor((o.guardado / o.meta) * 100)) : 0; return `<li class="pat-meta"><span>${esc(o.nome)}<small class="mut num"> ${m(o.guardado)} de ${m(o.meta)}</small></span><b class="num">${pc}%</b><div class="barra"><i style="width:${pc}%"></i></div></li>`; }).join('')}</ul>` : '<p class="mut">Crie uma meta (viagem, entrada de um imóvel, reserva) e acompanhe quanto já guardou.</p>'}<div class="botoes" style="margin-top:10px"><button class="btn mini sec" type="button" data-acao="novo-obj">+ Nova meta</button></div></section>`;
+    const acoes = `<section class="card"><div class="botoes"><button class="btn mini" type="button" data-acao="novo-ativo">+ Novo investimento</button><button class="btn mini sec" type="button" data-acao="ativos-csv"${c.itens.length ? '' : ' disabled'}>Exportar CSV</button><label class="btn mini sec" style="cursor:pointer">Importar CSV<input id="arq-ativos" type="file" accept=".csv,text/csv" hidden></label></div><p class="mut pat-dica">No CSV: nome, classe, valor aplicado, valor atual, quantidade e se conta para a reserva. Uma planilha sua serve, é só seguir essas colunas.</p></section>`;
+    return `${topo}${reserva}${lista}${metas}${acoes}<p class="mut pat-aviso">${esc(AVISO_INVEST)}</p>`;
+  }
+  const opcoesClasse = (sel) => F.CLASSES.map(([id, nome, ic]) => `<option value="${id}" ${id === sel ? 'selected' : ''}>${ic} ${esc(nome)}</option>`).join('');
+  function formAtivo(a) {
+    const d = D(); const novo = !a;
+    if (novo && d.ativos.length >= 300) { aviso('Limite de 300 investimentos.'); return; }
+    const x = a || {};
+    abrir(novo ? 'Novo investimento' : 'Editar investimento', `${campo('Nome', `<input name="nome" required maxlength="60" value="${esc(x.nome || '')}" placeholder="Ex.: Caixinha do banco, Tesouro Selic, ITSA4">`)}
+      ${campo('Tipo', `<select name="classe">${opcoesClasse(x.classe || 'rf')}</select>`)}
+      ${novo ? `<div class="dupla">${campo('Quanto você já aplicou (R$)', '<input name="aplicado" required inputmode="decimal" placeholder="0,00">')}${campo('Quanto vale hoje (R$)', '<input name="atual" inputmode="decimal" placeholder="Em branco: igual ao aplicado">')}</div>` : ''}
+      ${campo('Quantidade (opcional)', `<input name="qtd" inputmode="decimal" value="${val2(x.qtd || '')}" placeholder="Cotas ou ações, para calcular o preço médio">`)}
+      ${troca('reserva', 'Conta como reserva de emergência', x.reserva)}<p class="mut">Marque se dá para resgatar rápido, sem perder valor.</p>
+      <div class="botoes">${novo ? '' : '<button class="btn perigo" type="button" id="exc">Excluir</button>'}<button class="btn" type="submit">Salvar</button></div>`,
+    (fd) => {
+      const nome = fd.get('nome').trim(); const classe = F.CLASSES.some((k) => k[0] === fd.get('classe')) ? fd.get('classe') : 'outros';
+      const q = fd.get('qtd') ? F.numeroBR(fd.get('qtd')) : 0; if (fd.get('qtd') && !(q >= 0)) { aviso('Quantidade inválida.'); return false; }
+      if (!nome) { aviso('Dê um nome ao investimento.'); return false; }
+      if (novo) {
+        const ap = F.arred(F.numeroBR(fd.get('aplicado'))); const at = fd.get('atual') ? F.arred(F.numeroBR(fd.get('atual'))) : ap;
+        if (!(ap >= 0) || !(at >= 0)) { aviso('Informe valores válidos.'); return false; }
+        d.ativos.push({ id: uid(), nome, classe, atual: at, qtd: q || 0, reserva: !!fd.get('reserva'), aportes: ap > 0 ? [{ data: F.hojeISO(), valor: ap }] : [], atualizadoEm: F.hojeISO() });
+      } else Object.assign(d.ativos.find((k) => k.id === a.id), { nome, classe, qtd: q || 0, reserva: !!fd.get('reserva') });
+      salvar(); render(); aviso('Investimento salvo.');
+    }, (f) => { const exc = $('#exc', f); if (exc) exc.onclick = () => { if (!window.confirm('Excluir este investimento? Os aportes dele também saem da lista.')) return; d.ativos = d.ativos.filter((k) => k.id !== a.id); salvar(); dlg.close(); render(); }; });
+  }
+  function formAporteAtivo(a) {
+    abrir('Aportar ou resgatar', `<p class="mut">${esc(a.nome)}: hoje vale ${F.brl(a.atual)}.</p>${radios('mov', [['aporte', 'Aporte (coloquei dinheiro)', '➕'], ['resgate', 'Resgate (tirei dinheiro)', '➖']], 'aporte')}
+      ${campo('Valor (R$)', '<input name="v" inputmode="decimal" required placeholder="0,00">')}${campo('Data', `<input name="data" type="date" value="${F.hojeISO()}" max="${F.hojeISO()}">`)}
+      <p class="mut">O valor de hoje sobe ou desce junto. Se o investimento rendeu, use depois "Atualizar valor".</p><button class="btn" type="submit">Salvar</button>`,
+    (fd) => {
+      const v = F.arred(F.numeroBR(fd.get('v'))); if (!(v > 0)) { aviso('Informe um valor.'); return false; }
+      const sai = fd.get('mov') === 'resgate'; if (sai && v > F.arred(a.atual) + 0.004) { aviso('O resgate é maior do que o valor de hoje.'); return false; }
+      (a.aportes = a.aportes || []).push({ data: fd.get('data') || F.hojeISO(), valor: sai ? -v : v }); a.atual = F.arred(Math.max(0, a.atual + (sai ? -v : v))); a.atualizadoEm = F.hojeISO();
+      salvar(); render(); aviso(sai ? 'Resgate anotado.' : 'Aporte anotado. 🌱');
+    });
+  }
+  function formValorAtivo(a) {
+    abrir('Atualizar valor', `<p class="mut">${esc(a.nome)}: veja o valor no app ou no extrato de onde o dinheiro está e digite aqui.${a.atualizadoEm ? ` Última atualização: ${esc(new Date(a.atualizadoEm + 'T12:00:00').toLocaleDateString('pt-BR'))}.` : ''}</p>${campo('Quanto vale hoje (R$)', `<input name="v" inputmode="decimal" required value="${val2(a.atual)}">`)}<button class="btn" type="submit">Salvar</button>`,
+    (fd) => { const v = F.arred(F.numeroBR(fd.get('v'))); if (!(v >= 0)) { aviso('Informe um valor.'); return false; } a.atual = v; a.atualizadoEm = F.hojeISO(); salvar(); render(); aviso('Valor atualizado.'); });
+  }
+  function importarAtivos(texto) {
+    const d = D(); const l = F.lerCSVAtivos(texto);
+    if (l.formatoInvalido) { aviso('Não reconheci as colunas. Use: nome, classe, valor aplicado, valor atual.'); return; }
+    if (!l.ativos.length) { aviso(l.ignoradas ? 'Nenhuma linha válida no arquivo.' : 'O arquivo está vazio.'); return; }
+    if (d.ativos.length + l.ativos.length > 300) { aviso('O limite é de 300 investimentos.'); return; }
+    let novos = 0; let atualizados = 0;
+    l.ativos.slice(0, 300).forEach((x) => {
+      const ex = d.ativos.find((k) => k.nome.toLowerCase() === x.nome.toLowerCase() && k.classe === x.classe);
+      if (ex) { const dif = F.arred(x.aplicado - F.resumoAtivo(ex).aplicado); if (dif) (ex.aportes = ex.aportes || []).push({ data: F.hojeISO(), valor: dif }); ex.atual = x.atual; ex.atualizadoEm = F.hojeISO(); if (x.qtd) ex.qtd = x.qtd; ex.reserva = x.reserva; atualizados += 1; }
+      else { d.ativos.push({ id: uid(), nome: x.nome, classe: x.classe, atual: x.atual, qtd: x.qtd, reserva: x.reserva, aportes: x.aplicado > 0 ? [{ data: F.hojeISO(), valor: x.aplicado }] : [], atualizadoEm: F.hojeISO() }); novos += 1; }
+    });
+    salvar(); render(); aviso(`${novos} novo(s), ${atualizados} atualizado(s)${l.ignoradas ? `, ${l.ignoradas} linha(s) ignorada(s)` : ''}.`);
+  }
+
   function formAporte(o) {
     abrir('Guardar dinheiro', `<p class="mut">${esc(o.nome)}: ${F.brl(o.guardado)} de ${F.brl(o.meta)}</p>${campo('Quanto guardar agora (R$)', '<input name="v" inputmode="decimal" required placeholder="0,00">')}<button class="btn" type="submit">Guardar</button>`,
       (fd) => { const v = F.arred(F.numeroBR(fd.get('v'))); if (!(v > 0)) { aviso('Informe um valor.'); return false; } o.guardado = F.arred(o.guardado + v); (o.aportes = o.aportes || []).push({ data: F.hojeISO(), valor: v }); salvar(); render(); aviso(o.guardado >= o.meta ? 'Objetivo alcançado! 🎉' : 'Valor guardado.'); });
@@ -2050,6 +2173,7 @@
     ['Inteligências', 'Meu desempenho', 'Quanto da renda sobrou e dias seguidos lançando', 'data-acao="desempenho"', 'desempenho taxa poupanca sobrou sequencia'],
     ['Inteligências', '13º e férias', 'Quanto você recebe, antes dos descontos', 'data-acao="calc-trabalho"', 'decimo terceiro 13 ferias abono calculadora salario'],
     ['Inteligências', 'Simulador de dívidas', 'Qual dívida pagar primeiro', 'data-acao="dividas"', 'divida juros quitar'],
+    ['Inteligências', 'Patrimônio e investimentos', 'Quanto você tem e como está distribuído', 'data-acao="ver-patrimonio"', 'patrimonio investimento carteira acoes tesouro fii cripto reserva aporte meta'],
     ['Inteligências', 'Simulador de juros e metas', 'Quanto vira se guardar todo mês', 'data-acao="simulador"', 'investir guardar juros compostos meta'],
     ['Inteligências', 'MEI: limite e DAS', 'Faturamento do ano e lembrete do imposto', 'data-acao="mei"', 'mei das imposto faturamento limite'],
     ['Inteligências', 'Contas a receber', 'Clientes que ainda vão pagar', 'data-acao="receber"', 'cliente receber cobranca'],
@@ -2278,7 +2402,7 @@
     const cNu = uid(); const cIt = uid(); const cEm = uid();
     S.dados.pessoal = { ...vazio(), contas: [{ id: 'banco', nome: 'Conta corrente', saldoInicial: 1200, cor: '#2D4BFF' }, { id: 'carteira', nome: 'Carteira', saldoInicial: 150, cor: '#10B981' }, { id: 'poup', nome: 'Poupança', saldoInicial: 3000, cor: '#8A3DFF' }],
       cartoes: [{ id: cNu, nome: 'Nubank', limite: 6000, fechamento: 25, vencimento: 5, cor: '#8A3DFF' }, { id: cIt, nome: 'Itaú Platinum', limite: 9000, fechamento: 10, vencimento: 17, cor: '#F59E0B' }],
-      orcamentos: { Mercado: 800, Lazer: 300, Transporte: 400 }, objetivos: [{ id: uid(), nome: 'Viagem de férias', meta: 6000, guardado: 2400, prazo: F.somaMes(mes, 8) }, { id: uid(), nome: 'Reserva de emergência', meta: 15000, guardado: 3000, prazo: '' }],
+      orcamentos: { Mercado: 800, Lazer: 300, Transporte: 400 }, ativos: [{ id: uid(), nome: 'Caixinha do banco', classe: 'rf', atual: 3200, reserva: true, aportes: [{ data: dia(mes, 1), valor: 3000 }] }, { id: uid(), nome: 'Tesouro Selic', classe: 'tesouro', atual: 5150, aportes: [{ data: dia(mes, 1), valor: 5000 }] }, { id: uid(), nome: 'Fundo imobiliário', classe: 'fiis', atual: 1180, qtd: 12, aportes: [{ data: dia(mes, 1), valor: 1200 }] }], objetivos: [{ id: uid(), nome: 'Viagem de férias', meta: 6000, guardado: 2400, prazo: F.somaMes(mes, 8) }, { id: uid(), nome: 'Reserva de emergência', meta: 15000, guardado: 3000, prazo: '' }],
       lancs: [
         mk({ tipo: 'receita', desc: 'Salário', valor: 5800, data: dia(mes, 5), categoria: 'Salário', conta: 'banco' }),
         mk({ tipo: 'despesa', desc: 'Aluguel', valor: 1650, data: dia(mes, 8), categoria: 'Moradia', conta: 'banco' }),
@@ -2477,6 +2601,12 @@
       'editar-orc': () => formOrc(id),
       'novo-obj': () => formObj(),
       'editar-obj': () => formObj(d.objetivos.find((o) => o.id === id)),
+      'ver-patrimonio': () => { V.plano = 'pat'; ir('planejar'); },
+      'novo-ativo': () => formAtivo(),
+      'editar-ativo': () => formAtivo(d.ativos.find((k) => k.id === id)),
+      'aporte-ativo': () => formAporteAtivo(d.ativos.find((k) => k.id === id)),
+      'valor-ativo': () => formValorAtivo(d.ativos.find((k) => k.id === id)),
+      'ativos-csv': () => baixar(new Blob(['\uFEFF' + F.ativosParaCSV(d.ativos)], { type: 'text/csv;charset=utf-8' }), 'lepvi-investimentos.csv'),
       aporte: () => formAporte(d.objetivos.find((o) => o.id === id)),
       'ir-pagar': () => { V.sub = 'apagar'; ir('lancs'); },
       'ir-devo': () => { V.sub = 'devo'; ir('lancs'); },
@@ -2504,6 +2634,7 @@
     const el = ev.target; if (!el.files || !el.files[0]) return;
     const arq = el.files[0]; const r = new FileReader();
     r.onload = () => {
+      if (el.id === 'arq-ativos') { if (arq.size > 1048576) aviso('Arquivo grande demais (máximo 1 MB).'); else importarAtivos(String(r.result)); }
       if (el.id === 'arq') {
         lerQualquer(arq, r.result).then((lido) => { if (lido) importar(null, arq.name, lido); }).catch(() => aviso('Não consegui ler esse arquivo. Tente outro formato (PDF, OFX, CSV) ou um print mais nítido da fatura.'));
       }

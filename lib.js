@@ -846,7 +846,93 @@
   /* quem abre o endereço pela primeira vez vê a home; link de e-mail, app instalado e quem já usou vão direto para Entrar */
   function mostrarHome({ busca, ancora, instalado, jaUsou }) { return !busca && !ancora && !instalado && !jaUsou; }
 
-  const api = { mostrarHome, dividas, doExtrato, dataVista, disponivel, restaurarParcela, iconeDoNome, parcelaDaDescricao, conciliar, lerFaturaPDF, juntarLinhasApp, tipoDoArquivo, corSegura, iconeSeguro, responder, bancoVisual, BANCOS, vincularSaldoBanco, ritmoOrcamento, decimoTerceiro, ferias, desempenho, acertarSaldoInicial, saldoAteDia, interpretarTexto, projecaoSaldo, gastosAnormais, reservaEmergencia, simularDividas, aReceber, dreMes, limiteMei, juntarDados, sobraPorDia, assinaturas, jurosCompostos, desafio52, contasDoMes, dividir, saldosDivisao, metaObjetivo, CATEGORIAS, catInfo, fluxoMes, sugerirCategoria, comparativo, maioresGastos, resumoPorTag, evolucao, orcamentoMes, arred, brl, mesDe, somaMes, hojeISO, faturaDe, resumoMes, faturas, aPagar, limiteUsado, saldoConta, lerOFX, lerCSV, textoArquivo, numeroBR, ehCartao, idCartao };
+  /* ---------- investimentos e patrimônio (valores digitados por você: sem cotação em tempo real) ---------- */
+  const CLASSES = [['rf', 'Renda fixa e caixinhas', '🏦'], ['tesouro', 'Tesouro Direto', '🏛️'], ['acoes', 'Ações', '📈'], ['fiis', 'Fundos imobiliários', '🏢'], ['cripto', 'Cripto', '🪙'], ['outros', 'Outros', '📦']];
+  const cent = (v) => Math.round((Number(v) || 0) * 100);
+  const reais = (c) => c / 100;
+  const classeDe = (t) => { const k = semAcento(t); const x = CLASSES.find(([id, nome]) => id === k || semAcento(nome) === k); if (x) return x[0]; if (/tesouro/.test(k)) return 'tesouro'; if (/fii|imobili/.test(k)) return 'fiis'; if (/acao|acoes/.test(k)) return 'acoes'; if (/cripto|bitcoin/.test(k)) return 'cripto'; if (/renda fixa|cdb|lci|lca|caixinha|poupanca/.test(k)) return 'rf'; return 'outros'; };
+
+  /* Cada ativo guarda os aportes (negativo = resgate) e o valor atual que você informa. Contas em centavos para não acumular erro. */
+  function resumoAtivo(a) {
+    const aplicadoC = (a.aportes || []).reduce((t, x) => t + cent(x.valor), 0); const atualC = cent(a.atual);
+    const qtd = Number(a.qtd) || 0;
+    return { id: a.id, nome: a.nome, classe: a.classe || 'outros', reserva: !!a.reserva, aplicado: reais(aplicadoC), atual: reais(atualC), ganho: reais(atualC - aplicadoC), pct: aplicadoC > 0 ? Math.round(((atualC - aplicadoC) / aplicadoC) * 1000) / 10 : null, qtd, precoMedio: qtd > 0 && aplicadoC > 0 ? reais(Math.round(aplicadoC / qtd)) : null, atualizadoEm: a.atualizadoEm || '' };
+  }
+  function carteira(ativos) {
+    const itens = (ativos || []).map(resumoAtivo);
+    const aplicadoC = itens.reduce((t, x) => t + cent(x.aplicado), 0); const atualC = itens.reduce((t, x) => t + cent(x.atual), 0);
+    const por = {}; itens.forEach((x) => { por[x.classe] = (por[x.classe] || 0) + cent(x.atual); });
+    const grupos = CLASSES.filter(([id]) => por[id] > 0).map(([id, nome, icone]) => ({ classe: id, nome, icone, valor: reais(por[id]), pct: 0 }));
+    if (atualC > 0) { // maior resto: os percentuais sempre somam 100
+      const brutos = grupos.map((g) => (cent(g.valor) / atualC) * 100); grupos.forEach((g, i) => { g.pct = Math.floor(brutos[i]); });
+      let falta = 100 - grupos.reduce((t, g) => t + g.pct, 0);
+      brutos.map((b, i) => [b - Math.floor(b), i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (falta > 0) { grupos[i].pct += 1; falta -= 1; } });
+    }
+    return { itens, aplicado: reais(aplicadoC), atual: reais(atualC), ganho: reais(atualC - aplicadoC), pct: aplicadoC > 0 ? Math.round(((atualC - aplicadoC) / aplicadoC) * 1000) / 10 : null, grupos };
+  }
+  /* Patrimônio = dinheiro em conta + investido − o que ainda deve em parcelas. */
+  function patrimonio(d, hoje = hojeISO()) {
+    const cs = (d.contas || []).filter((c) => !c.fora);
+    const somaC = (f) => cs.filter(f).reduce((t, c) => t + cent(saldoConta(d.lancs, c)), 0);
+    const emConta = somaC((c) => c.tipo !== 'investimento'); const emContaInv = somaC((c) => c.tipo === 'investimento');
+    const cart = carteira(d.ativos); const deve = cent(dividas(d.lancs, d.cartoes, hoje).total);
+    const investidoC = emContaInv + cent(cart.atual);
+    return { emConta: reais(emConta), investido: reais(investidoC), deve: reais(deve), liquido: reais(emConta + investidoC - deve), carteira: cart };
+  }
+  /* Reserva: média dos gastos dos últimos 3 meses × 6. Conta o dinheiro em conta e os ativos marcados "para a reserva". */
+  function reservaPlano(lancs, contas, ativos, hoje = hojeISO()) {
+    const r = reservaEmergencia(lancs, contas, hoje);
+    const extraC = (ativos || []).filter((a) => a.reserva).reduce((t, a) => t + cent(a.atual), 0);
+    const guardadoC = cent(r.disponivel) + extraC; const metaC = cent(r.meta);
+    return { media: r.media, meta: r.meta, guardado: reais(guardadoC), falta: reais(Math.max(0, metaC - guardadoC)), meses: r.media ? Math.round((guardadoC / cent(r.media)) * 10) / 10 : null, pct: metaC > 0 ? Math.min(100, Math.floor((guardadoC / metaC) * 100)) : 0, semHistorico: !r.media };
+  }
+  /* Termômetro sem login: quantos meses o valor guardado cobre. */
+  function termometroReserva(gastoMensal, guardado) {
+    const g = cent(gastoMensal); const v = cent(guardado);
+    if (!(g > 0)) return { meses: null, meta: 0, falta: 0, pct: 0 };
+    return { meses: Math.round((v / g) * 10) / 10, meta: reais(g * 6), falta: reais(Math.max(0, g * 6 - v)), pct: Math.min(100, Math.floor((v / (g * 6)) * 100)) };
+  }
+  /* Uma foto do patrimônio por mês (a mais recente do mês vale); guarda 24. */
+  function registrarPatrimonio(hist, mes, valor) {
+    const l = (hist || []).filter((x) => x.mes !== mes).concat([{ mes, valor: arred(valor) }]).sort((a, b) => a.mes.localeCompare(b.mes));
+    return l.slice(-24);
+  }
+  const protegeCelula = (v) => { const t = String(v ?? ''); return /^[=+\-@\t\r]/.test(t) ? "'" + t : t; };
+  const celulaCSV = (v) => { const t = protegeCelula(v); return /[;"\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const numBR = (v) => String(v).replace('.', ',');
+  function ativosParaCSV(ativos) {
+    const cab = ['nome', 'classe', 'valor aplicado', 'valor atual', 'quantidade', 'para a reserva'];
+    const nomeClasse = (id) => (CLASSES.find((c) => c[0] === id) || CLASSES[5])[1];
+    const linhas = (ativos || []).map(resumoAtivo).map((x) => [x.nome, nomeClasse(x.classe), numBR(x.aplicado.toFixed(2)), numBR(x.atual.toFixed(2)), x.qtd ? numBR(String(x.qtd)) : '', x.reserva ? 'sim' : 'não'].map(celulaCSV).join(';'));
+    return [cab.join(';'), ...linhas].join('\r\n') + '\r\n';
+  }
+  function dividirCSV(linha, sep) {
+    const out = []; let cur = ''; let asp = false;
+    for (let i = 0; i < linha.length; i++) { const ch = linha[i]; if (asp) { if (ch === '"' && linha[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') asp = false; else cur += ch; } else if (ch === '"') asp = true; else if (ch === sep) { out.push(cur); cur = ''; } else cur += ch; }
+    out.push(cur); return out.map((c) => c.replace(/^'(?=[=+\-@])/, '').trim());
+  }
+  /* Lê o CSV de ativos (o mesmo formato que a exportação gera). Linhas sem nome ou com valor inválido são contadas em "ignoradas". */
+  function lerCSVAtivos(texto) {
+    const linhas = String(texto || '').replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim());
+    if (linhas.length < 2) return { ativos: [], ignoradas: 0 };
+    const sep = (linhas[0].match(/;/g) || []).length >= (linhas[0].match(/,/g) || []).length ? ';' : ',';
+    const cab = dividirCSV(linhas[0], sep).map(semAcento);
+    const col = (re) => cab.findIndex((c) => re.test(c));
+    const iN = col(/^nome|ativo/); const iC = col(/classe|tipo/); const iA = col(/aplicado|investido/); const iV = col(/atual/); const iQ = col(/quant/); const iR = col(/reserva/);
+    if (iN < 0 || (iA < 0 && iV < 0)) return { ativos: [], ignoradas: linhas.length - 1, formatoInvalido: true };
+    const out = []; let ignoradas = 0;
+    linhas.slice(1).forEach((l) => {
+      const c = dividirCSV(l, sep); const nome = (c[iN] || '').slice(0, 60);
+      const ap = iA >= 0 && c[iA] !== '' ? numeroBR(c[iA]) : null; const at = iV >= 0 && c[iV] !== '' ? numeroBR(c[iV]) : null;
+      if (!nome || [ap, at].some((v) => v !== null && !Number.isFinite(v)) || (ap === null && at === null) || (ap !== null && ap < 0) || (at !== null && at < 0)) { ignoradas += 1; return; }
+      const aplicado = ap === null ? at : ap; const atual = at === null ? aplicado : at;
+      const q = iQ >= 0 && c[iQ] !== '' ? numeroBR(c[iQ]) : 0;
+      out.push({ nome, classe: iC >= 0 ? classeDe(c[iC]) : 'outros', aplicado: arred(aplicado), atual: arred(atual), qtd: Number.isFinite(q) && q > 0 ? q : 0, reserva: iR >= 0 && /^(sim|s|1|true)$/i.test(c[iR]) });
+    });
+    return { ativos: out, ignoradas };
+  }
+
+  const api = { CLASSES, classeDe, resumoAtivo, carteira, patrimonio, reservaPlano, termometroReserva, registrarPatrimonio, ativosParaCSV, lerCSVAtivos, mostrarHome, dividas, doExtrato, dataVista, disponivel, restaurarParcela, iconeDoNome, parcelaDaDescricao, conciliar, lerFaturaPDF, juntarLinhasApp, tipoDoArquivo, corSegura, iconeSeguro, responder, bancoVisual, BANCOS, vincularSaldoBanco, ritmoOrcamento, decimoTerceiro, ferias, desempenho, acertarSaldoInicial, saldoAteDia, interpretarTexto, projecaoSaldo, gastosAnormais, reservaEmergencia, simularDividas, aReceber, dreMes, limiteMei, juntarDados, sobraPorDia, assinaturas, jurosCompostos, desafio52, contasDoMes, dividir, saldosDivisao, metaObjetivo, CATEGORIAS, catInfo, fluxoMes, sugerirCategoria, comparativo, maioresGastos, resumoPorTag, evolucao, orcamentoMes, arred, brl, mesDe, somaMes, hojeISO, faturaDe, resumoMes, faturas, aPagar, limiteUsado, saldoConta, lerOFX, lerCSV, textoArquivo, numeroBR, ehCartao, idCartao };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Fin = api;
 })(typeof window !== 'undefined' ? window : globalThis);
