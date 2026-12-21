@@ -1176,3 +1176,8 @@ html[data-esquema="escuro"]:not([data-contraste="alto"]) .selo.auto { background
 .sim-f { padding: 4px 0 12px; display: grid; gap: 8px; } .sim-f h3 { font-size: 16px; margin: 8px 0 0; }
 .sim-res { font-weight: 600; margin: 4px 0 0; } .sim-aviso { font-size: 13px; padding-bottom: 12px; }
 @media (max-width: 480px) { .pat-trio { grid-template-columns: 1fr; } .pat-trio span { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; } .pat-trio small { display: inline; } }
+
+/* v144: chips alinhados à borda e em uma linha só no celular */
+.chips { margin: 6px 0 8px; padding: 0 0 4px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; } .chips button { flex: none; }
+#lista-series .mut { font-size: 14px; }

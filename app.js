@@ -170,7 +170,6 @@
     const selos = [
       [ic('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'), 'Dados protegidos', 'Cifrados e só seus.'],
       [ic('<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>'), 'LGPD', 'Baixe ou apague tudo quando quiser.'],
-      [ic('<path d="M3 21h18M5 21V10m14 11V10M9 21v-7m6 7v-7M3 10l9-6 9 6"/><path d="M4 4l16 16" stroke-width="2.2"/>'), 'Sem senha de banco', 'Não mexemos no seu dinheiro.'],
     ];
     return `<section class="entrada">
       <aside class="vitrine">
@@ -906,10 +905,10 @@
       return `${V.recfiltro === 'acabam' ? '' : grupo('Contas fixas', 'Todo mês. Em Editar, "Quantas faltam" muda até quando vai. Se for compra parcelada, troque para "Compra parcelada".', fixas)}${V.recfiltro === 'fixas' ? '' : grupo('Compras parceladas', 'Acabam sozinhas na última parcela.', parcs)}${acabadas.length && V.recfiltro !== 'fixas' ? `<details class="acabadas"><summary>Já terminaram (${acabadas.length})</summary><div class="card linhas">${acabadas.map(linha).join('')}</div></details>` : ''}${nada}`;
     };
     corpoSeriesAtual = corpoSeries;
-    const chipsRec = `<div class="chips" role="group" aria-label="Filtrar">${[['todas', 'Todas'], ['fixas', 'Fixas (todo mês)'], ['acabam', 'Vão acabar (parceladas)']].map(([v, t]) => `<button type="button" data-acao="recfiltro" data-v="${v}" aria-pressed="${V.recfiltro === v}">${t}</button>`).join('')}</div>`;
+    const chipsRec = `<div class="chips" role="group" aria-label="Filtrar">${[['todas', 'Todas'], ['fixas', 'Fixas'], ['acabam', 'Parceladas']].map(([v, t]) => `<button type="button" data-acao="recfiltro" data-v="${v}" aria-pressed="${V.recfiltro === v}">${t}</button>`).join('')}</div>`;
     const temFixas = series.some((x) => x.futuros.length && x.prox.modoSerie !== 'parcelado');
     const chipsOrd = `<div class="chips" role="group" aria-label="Ordenar">${[['data', 'Por data'], ['valor', 'Maior valor'], ['nome', 'A–Z']].map(([v, t]) => `<button type="button" data-acao="recordem" data-v="${v}" aria-pressed="${(V.record || 'data') === v}">${t}</button>`).join('')}</div>`;
-    return `<p class="mut">Contas que se repetem. Para ver o que vence em cada mês, use a aba <b>A pagar</b>. Ao encerrar, só os meses ainda não pagos são removidos.</p>${temFixas ? '<p><button class="btn sec mini" type="button" data-acao="mover-acabar">Mover contas para "Vão acabar"</button></p>' : ''}<input class="busca" id="busca-rec" type="search" placeholder="Buscar conta" value="${esc(V.recq || '')}" aria-label="Buscar conta que se repete">${chipsRec}${chipsOrd}<div id="lista-series">${corpoSeries()}</div>`;
+    return `<p class="mut">Contas que se repetem. O que vence em cada mês está na aba <b>A pagar</b>.</p>${temFixas ? '<p><button class="btn sec mini" type="button" data-acao="mover-acabar">Mover contas para "Vão acabar"</button></p>' : ''}<input class="busca" id="busca-rec" type="search" placeholder="Buscar conta" value="${esc(V.recq || '')}" aria-label="Buscar conta que se repete">${chipsRec}${chipsOrd}<div id="lista-series">${corpoSeries()}</div>`;
   }
   const IC_DIVIDA = { cartao: '💳', emprestimo: '🏦', financiamento: '🏠', acordo: '🧾', outros: '🛍️' };
   function telaDevo() {
