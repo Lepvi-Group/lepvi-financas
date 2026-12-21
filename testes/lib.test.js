@@ -509,3 +509,11 @@ test('CSV de ativos: vai e volta, protege fórmula e conta linhas inválidas', (
   assert.strictEqual(ruim.ativos.length, 1); assert.strictEqual(ruim.ignoradas, 3); assert.strictEqual(ruim.ativos[0].aplicado, 1200.5); assert.strictEqual(ruim.ativos[0].classe, 'tesouro');
   assert.strictEqual(F.lerCSVAtivos('qualquer;coisa\n1;2').formatoInvalido, true);
 });
+
+test('aportes por mês: soma aportes e resgates, seis meses, meses vazios com zero', () => {
+  const ativos = [{ aportes: [{ data: '2026-12-02', valor: 300 }, { data: '2026-12-10', valor: -100.5 }, { data: '2026-10-05', valor: 200 }, { data: '2025-01-01', valor: 999 }] }, { aportes: [{ data: '2026-12-20', valor: 50.25 }] }];
+  const r = F.aportesPorMes(ativos, '2026-12-20');
+  assert.strictEqual(r.length, 6);
+  assert.strictEqual(r[0].mes, '2026-07'); assert.strictEqual(r[5].mes, '2026-12');
+  assert.strictEqual(r[5].valor, 249.75); assert.strictEqual(r[3].valor, 200); assert.strictEqual(r[4].valor, 0);
+});

@@ -892,6 +892,13 @@
     if (!(g > 0)) return { meses: null, meta: 0, falta: 0, pct: 0 };
     return { meses: Math.round((v / g) * 10) / 10, meta: reais(g * 6), falta: reais(Math.max(0, g * 6 - v)), pct: Math.min(100, Math.floor((v / (g * 6)) * 100)) };
   }
+  /* Aportes líquidos (aportes menos resgates) dos últimos meses, do mais antigo ao mais novo; meses sem movimento aparecem com 0. */
+  function aportesPorMes(ativos, hoje = hojeISO(), n = 6) {
+    const fim = mesDe(hoje); const meses = []; for (let i = n - 1; i >= 0; i--) meses.push(somaMes(fim, -i));
+    const tot = Object.fromEntries(meses.map((m) => [m, 0]));
+    (ativos || []).forEach((a) => (a.aportes || []).forEach((x) => { const m = String(x.data || '').slice(0, 7); if (m in tot) tot[m] += cent(x.valor); }));
+    return meses.map((m) => ({ mes: m, valor: reais(tot[m]) }));
+  }
   /* Uma foto do patrimônio por mês (a mais recente do mês vale); guarda 24. */
   function registrarPatrimonio(hist, mes, valor) {
     const l = (hist || []).filter((x) => x.mes !== mes).concat([{ mes, valor: arred(valor) }]).sort((a, b) => a.mes.localeCompare(b.mes));
@@ -932,7 +939,7 @@
     return { ativos: out, ignoradas };
   }
 
-  const api = { CLASSES, classeDe, resumoAtivo, carteira, patrimonio, reservaPlano, termometroReserva, registrarPatrimonio, ativosParaCSV, lerCSVAtivos, mostrarHome, dividas, doExtrato, dataVista, disponivel, restaurarParcela, iconeDoNome, parcelaDaDescricao, conciliar, lerFaturaPDF, juntarLinhasApp, tipoDoArquivo, corSegura, iconeSeguro, responder, bancoVisual, BANCOS, vincularSaldoBanco, ritmoOrcamento, decimoTerceiro, ferias, desempenho, acertarSaldoInicial, saldoAteDia, interpretarTexto, projecaoSaldo, gastosAnormais, reservaEmergencia, simularDividas, aReceber, dreMes, limiteMei, juntarDados, sobraPorDia, assinaturas, jurosCompostos, desafio52, contasDoMes, dividir, saldosDivisao, metaObjetivo, CATEGORIAS, catInfo, fluxoMes, sugerirCategoria, comparativo, maioresGastos, resumoPorTag, evolucao, orcamentoMes, arred, brl, mesDe, somaMes, hojeISO, faturaDe, resumoMes, faturas, aPagar, limiteUsado, saldoConta, lerOFX, lerCSV, textoArquivo, numeroBR, ehCartao, idCartao };
+  const api = { aportesPorMes, CLASSES, classeDe, resumoAtivo, carteira, patrimonio, reservaPlano, termometroReserva, registrarPatrimonio, ativosParaCSV, lerCSVAtivos, mostrarHome, dividas, doExtrato, dataVista, disponivel, restaurarParcela, iconeDoNome, parcelaDaDescricao, conciliar, lerFaturaPDF, juntarLinhasApp, tipoDoArquivo, corSegura, iconeSeguro, responder, bancoVisual, BANCOS, vincularSaldoBanco, ritmoOrcamento, decimoTerceiro, ferias, desempenho, acertarSaldoInicial, saldoAteDia, interpretarTexto, projecaoSaldo, gastosAnormais, reservaEmergencia, simularDividas, aReceber, dreMes, limiteMei, juntarDados, sobraPorDia, assinaturas, jurosCompostos, desafio52, contasDoMes, dividir, saldosDivisao, metaObjetivo, CATEGORIAS, catInfo, fluxoMes, sugerirCategoria, comparativo, maioresGastos, resumoPorTag, evolucao, orcamentoMes, arred, brl, mesDe, somaMes, hojeISO, faturaDe, resumoMes, faturas, aPagar, limiteUsado, saldoConta, lerOFX, lerCSV, textoArquivo, numeroBR, ehCartao, idCartao };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Fin = api;
 })(typeof window !== 'undefined' ? window : globalThis);

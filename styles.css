@@ -1181,3 +1181,4 @@ html[data-esquema="escuro"]:not([data-contraste="alto"]) .selo.auto { background
 .chips { margin: 6px 0 8px; padding: 0 0 4px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; } .chips button { flex: none; }
 #lista-series .mut { font-size: 14px; }
+.pat-aportes li { display: grid; grid-template-columns: 74px 1fr auto; align-items: center; gap: 10px; padding: 6px 0; text-transform: capitalize; } .pat-aportes b { font-size: 14px; min-width: 84px; text-align: right; }

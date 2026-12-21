@@ -26,7 +26,7 @@
 {"@type":"WebPage","@id":"https://financas.lepvi.com.br/controle-financeiro.html#pagina","url":"https://financas.lepvi.com.br/controle-financeiro.html","name":"Plataforma de controle financeiro: contas, cartões e boletos","inLanguage":"pt-BR","about":{"@id":"https://financas.lepvi.com.br/#app"},"publisher":{"@id":"https://lepvi.com.br/#org"}},
 {"@type":"WebApplication","@id":"https://financas.lepvi.com.br/#app","name":"Lepvi Finanças","url":"https://financas.lepvi.com.br/","applicationCategory":"FinanceApplication","operatingSystem":"Web, Android, iOS (instala pelo navegador)","inLanguage":"pt-BR","offers":{"@type":"Offer","price":"9.99","priceCurrency":"BRL","category":"subscription"},"publisher":{"@id":"https://lepvi.com.br/#org"}},
 {"@type":"Organization","@id":"https://lepvi.com.br/#org","name":"Lepvi Group","url":"https://lepvi.com.br/"},
-{"@type":"FAQPage","mainEntity":[
+{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Posso acompanhar meus investimentos?","acceptedAnswer":{"@type":"Answer","text":"Sim. Você cadastra onde o dinheiro guardado está (caixinha, Tesouro, ações, fundos imobiliários, cripto) e atualiza o valor quando quiser, na mão ou por planilha CSV. O Lepvi Finanças não busca cotação, não é corretora e não recomenda onde investir."}},
 {"@type":"Question","name":"O Lepvi Finanças pede a senha do meu banco?","acceptedAnswer":{"@type":"Answer","text":"Não. Você baixa o extrato OFX ou CSV no app ou no site do seu banco, de graça, e importa no Lepvi Finanças. A plataforma nunca pede a senha do banco nem movimenta dinheiro."}},
 {"@type":"Question","name":"Quanto custa?","acceptedAnswer":{"@type":"Answer","text":"Criar a conta é grátis. Para lançar e usar todas as funções, a assinatura custa R$ 9,99 por mês, por Pix, boleto ou cartão. O primeiro pagamento libera 37 dias. Cancele quando quiser: o acesso já pago continua até o fim."}},
 {"@type":"Question","name":"Quais bancos funcionam?","acceptedAnswer":{"@type":"Answer","text":"Todos os que exportam extrato em OFX ou CSV, como Nubank, Itaú, Inter, Bradesco, Banco do Brasil, Caixa, Santander e C6. A plataforma reconhece o formato, sugere a categoria e não repete o que já foi importado."}},
@@ -251,6 +251,9 @@ section{padding:clamp(70px,10vw,120px) 0}
       <article class="card rv" style="--d:0"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></div><h3>Extrato importado em segundos</h3><p>Baixe o OFX ou CSV no seu banco e importe. A plataforma sugere a categoria e não repete o que já entrou.</p></article>
       <article class="card rv" style="--d:1"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 4"/></svg></div><h3>Orçamento e objetivos</h3><p>Limite por categoria com alerta em 80% e em 100%, metas de economia e reserva de emergência.</p></article>
       <article class="card rv" style="--d:2"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></div><h3>Projeção do saldo</h3><p>Veja como o saldo fica nos próximos meses, com as contas fixas e as parcelas que já estão por vir.</p></article>
+      <article class="card rv" style="--d:0"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V11M10 21V6M15 21v-8M20 21V9"/></svg></div><h3>Patrimônio e investimentos</h3><p>Some contas, caixinhas, Tesouro, ações e fundos e veja quanto você tem de verdade, com a distribuição por tipo. Os valores são os que você informa.</p></article>
+      <article class="card rv" style="--d:1"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/></svg></div><h3>Reserva de emergência</h3><p>A reserva ideal sai da média dos seus gastos, não de um número genérico. Acompanhe quantos meses o seu dinheiro cobre.</p></article>
+      <article class="card rv" style="--d:2"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3"/></svg></div><h3>Metas com barra de progresso</h3><p>Viagem, entrada de um imóvel ou a reserva: guarde aos poucos e veja quanto falta. Importe e exporte seus investimentos em CSV.</p></article>
     </div>
   </div>
 </section>
@@ -302,7 +305,7 @@ section{padding:clamp(70px,10vw,120px) 0}
         <li>Lançamentos, contas e cartões sem limite</li>
         <li>Importação de extrato OFX e CSV</li>
         <li>Avisos de vencimento e resumo semanal por e-mail</li>
-        <li>Orçamento, objetivos e projeção de saldo</li>
+        <li>Orçamento, metas, patrimônio e projeção de saldo</li>
         <li>Pessoal e empresa, e compartilhar com mais uma pessoa</li>
       </ul>
       <a class="btn esc" href="./?cadastro=1">Criar conta grátis</a>
@@ -315,6 +318,7 @@ section{padding:clamp(70px,10vw,120px) 0}
   <div class="cx faq">
     <div class="tit rv"><small>Dúvidas</small><h2 id="t-faq">Perguntas frequentes</h2></div>
     <details class="rv"><summary>O Lepvi Finanças pede a senha do meu banco?</summary><p>Não. Você baixa o extrato OFX ou CSV no app ou no site do seu banco, de graça, e importa no Lepvi Finanças. A plataforma nunca pede a senha do banco nem movimenta dinheiro.</p></details>
+    <details class="rv"><summary>Posso acompanhar meus investimentos?</summary><p>Sim. Você cadastra onde o dinheiro guardado está (caixinha, Tesouro, ações, fundos imobiliários, cripto) e atualiza o valor quando quiser, na mão ou por planilha CSV. O Lepvi Finanças não busca cotação, não é corretora e não recomenda onde investir.</p></details>
     <details class="rv"><summary>Quanto custa?</summary><p>Criar a conta é grátis. Para lançar e usar todas as funções, a assinatura custa R$ 9,99 por mês, por Pix, boleto ou cartão. O primeiro pagamento libera 37 dias. Cancele quando quiser: o acesso já pago continua até o fim.</p></details>
     <details class="rv"><summary>Quais bancos funcionam?</summary><p>Todos os que exportam extrato em OFX ou CSV, como Nubank, Itaú, Inter, Bradesco, Banco do Brasil, Caixa, Santander e C6. A plataforma reconhece o formato, sugere a categoria e não repete o que já foi importado.</p></details>
     <details class="rv"><summary>Serve para MEI e empresa?</summary><p>Sim. Dá para separar pessoa física e empresa, acompanhar o limite anual do MEI, lembrar do DAS e ver contas a receber de clientes.</p></details>
