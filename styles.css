@@ -1182,3 +1182,18 @@ html[data-esquema="escuro"]:not([data-contraste="alto"]) .selo.auto { background
 .chips::-webkit-scrollbar { display: none; } .chips button { flex: none; }
 #lista-series .mut { font-size: 14px; }
 .pat-aportes li { display: grid; grid-template-columns: 74px 1fr auto; align-items: center; gap: 10px; padding: 6px 0; text-transform: capitalize; } .pat-aportes b { font-size: 14px; min-width: 84px; text-align: right; }
+
+/* celular: cabeçalho numa linha só (acessibilidade fica no menu do avatar) e linhas sem aperto */
+@media (max-width: 640px) {
+  body:not(.deslogado):not(.doc) .topo { padding-left: 12px; padding-right: 12px; gap: 4px; }
+  body:not(.deslogado):not(.doc) .topo [data-acao=acess] { display: none; }
+  body:not(.deslogado):not(.doc) .topo .marca { font-size: 19px; gap: 6px; }
+  body:not(.deslogado):not(.doc) .topo .marca svg { width: 24px; height: 24px; }
+  body:not(.deslogado):not(.doc) .topo :is(.icbtn, .avatar-btn) { width: 40px; height: 40px; }
+  .banco-cab { flex-wrap: wrap; }
+  .duas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .duas .kpi { padding-left: 14px; padding-right: 14px; }
+  .duas .kpi > b { font-size: clamp(17px, 5.2vw, 26px); }
+  .item.orc { flex-wrap: wrap; row-gap: 6px; }
+  .item.orc .val { width: 100%; display: flex; flex-wrap: wrap; gap: 4px 10px; justify-content: space-between; align-items: baseline; text-align: left; }
+}
