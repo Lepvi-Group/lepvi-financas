@@ -78,7 +78,7 @@ Bases e repositórios de referência da Larissa: consulte a seção "Repositóri
 - v106 (04/12/2026): cartão de banco reconhecido usa sempre a cor do banco (Bradesco vermelho).
 - v107 (05/12/2026): aplicativo instalável sem loja (PWA): ícones PNG, manifesto, botão "Instalar" na entrada e em Mais opções (Android usa beforeinstallprompt; iPhone mostra os passos).
 - v108 (05/12/2026): ícones refeitos em canvas (os PNG da v107 saíram cortados); URL com ?v para o celular buscar de novo.
-- v109 (05/12/2026): ícone do aplicativo com gorro de Natal (scripts/icones.js; DEPOIS DAS FESTAS apagar o bloco do gorro, rodar de novo e subir a versão ?v dos ícones).
+- v109 (05/12/2026): ícone do aplicativo com gorro de Natal (removido na v148).
 - v109: o aplicativo procura versão nova ao voltar para a tela e recarrega sozinho (fora de formulário e sem salvamento pendente).
 - v110 (05/12/2026): celular — listas e janelas com `grid-template-columns: minmax(0,1fr)`: lançamento com texto longo alargava a página inteira e a janela de Notificações saía da tela. Varredura mobile (390px, dados de exemplo): sem estouro de largura nas telas e janelas.
 - v111 (05/12/2026): importar aceita vários tipos e reconhece pelo conteúdo (`F.tipoDoArquivo`): PDF, print/foto da fatura (OCR no aparelho com tesseract.js em `vendor/ocr/`, Apache-2.0, só baixa ao escolher imagem; fundo escuro é invertido), OFX, CSV/texto. Fatura de app (Nubank): junta "Parcela n/m" da linha de baixo, lê "Vencimento • 28 de Dezembro" e "Fatura atual R$". CSP ganhou `'wasm-unsafe-eval'` (só para o WebAssembly do OCR). Teste: `testes/importar-imagem.test.js`.
@@ -120,3 +120,4 @@ Bases e repositórios de referência da Larissa: consulte a seção "Repositóri
 - **v145 (20/12/2026):** entrada sem o cartão 'Sem senha de banco'; filtros da aba Recorrentes numa linha só, alinhados, com rótulos curtos (Fixas, Parceladas) e texto de apoio menor.
 - **v146 (20/12/2026):** aba Patrimônio ganhou 'Aportes por mês' (`F.aportesPorMes`, 6 meses, aportes menos resgates); home `controle-financeiro.html` com cards de patrimônio, reserva e metas e pergunta sobre investimentos (FAQ + JSON-LD); Privacidade cita investimentos e Termos dizem que não é corretora nem recomenda (sem trocar `VERSAO_TERMOS`: esclarecimento, não obriga novo aceite).
 - v147: celular com cabeçalho numa linha só (acessibilidade fica no menu do avatar), linhas de orçamento e cartões Entrou/Saiu sem aperto. `google4cc944f476278f72.html` (Search Console) agora é versionado: o zip precisa levá-lo.
+- **v148 (27/12/2026):** retirado o gorro de Natal (cabeçalho, ícones do aplicativo e o script `data-natal` com o hash dele na CSP). Ícones em `?v=4`.
