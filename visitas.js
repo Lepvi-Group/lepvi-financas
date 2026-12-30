@@ -21,8 +21,12 @@
       return u.s || u.m || u.c ? u : undefined;
     } catch (e) { return undefined; }
   }
+  // Código de ingresso, link de senha e identificadores nunca saem do aparelho: viram ":id".
+  function limpar(c) {
+    return c.split(/[?#]/)[0].replace(/\/(ingresso|confirmar|senha|validar)\/[^\/?#]+/g, "/$1/:id").replace(/\/(\d+|[0-9a-f]{8}-[0-9a-f-]{27,}|[0-9a-f]{16,})(?=[\/?#]|$)/gi, "/:id");
+  }
   function enviar(tipo, rotulo, segundos) {
-    var corpo = JSON.stringify({ t: tipo, p: location.pathname, l: rotulo || "", r: tipo === "v" ? document.referrer : "", a: aparelho(), u: tipo === "v" ? campanha() : undefined, s: segundos });
+    var corpo = JSON.stringify({ t: tipo, p: limpar(location.pathname), l: rotulo || "", r: tipo === "v" ? limpar(document.referrer) : "", a: aparelho(), u: tipo === "v" ? campanha() : undefined, s: segundos });
     try {
       if (navigator.sendBeacon && navigator.sendBeacon(ALVO, new Blob([corpo], { type: "text/plain" }))) return;
       fetch(ALVO, { method: "POST", body: corpo, keepalive: true, headers: { "Content-Type": "text/plain" }, mode: "cors", credentials: "omit" }).catch(function () {});
@@ -32,7 +36,7 @@
   // Um minuto olhando a página também é visita: sem isso, quem abre em outra aba e só lê aparece no "agora" e não nos relatórios.
   function presenca() { if (document.visibilityState === "visible") { contar(); enviar("a"); } }
   setInterval(presenca, 60000);
-  // Fora do site principal (Finanças, Travel, Carreiras e outros endereços) valem a visita, o tempo e a presença;
+  // Fora do site principal (Finanças, Travel, Music e outros endereços) valem a visita, o tempo e a presença;
   // cliques e textos da tela só são enviados no site principal e na página do Pedro Eletricista.
   var sub = location.hostname !== "eletrica.lepvi.com.br" && /^(?!www\.)[a-z0-9-]+\.lepvi\.com\.br$/.test(location.hostname);
   window.lepviTrafego = enviar;
@@ -85,7 +89,8 @@
     window.lepviFuncao(v);
   }, true);
   if (sub && history.pushState) {
-    var tela = function () { enviar("f", ("tela:" + location.pathname.replace(/\/(\d+|[0-9a-f]{8}-[0-9a-f-]{27,}|[0-9a-f]{16,})(?=\/|$)/gi, "/:id")).slice(0, 50)); };
+    var ultima = location.pathname;
+    var tela = function () { if (location.pathname === ultima) return; ultima = location.pathname; enviar("f", ("tela:" + limpar(location.pathname)).slice(0, 50)); };
     var ps = history.pushState;
     history.pushState = function () { var r = ps.apply(this, arguments); setTimeout(tela, 0); return r; };
     addEventListener("popstate", function () { setTimeout(tela, 0); });
